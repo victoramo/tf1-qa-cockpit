@@ -1,0 +1,15 @@
+node_modules
+.next
+.build
+out
+dist
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+.env
+.env*.local
+*.tsbuildinfo
+*.log
+.DS_Store

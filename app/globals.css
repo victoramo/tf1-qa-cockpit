@@ -1,0 +1,152 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  TF1+ QA Cockpit — tokens
+  Charte TF1 (bleu / rouge) × codes QA (densité, monospace, statuts multimodaux).
+  Thème sombre par défaut, clair commutable. Coins à angle droit partout (radius 0).
+  Toutes les paires texte/fond respectent WCAG AA (≥ 4,5:1).
+*/
+@layer base {
+  :root {
+    --background: 218 31% 95%;
+    --foreground: 220 49% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 49% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 49% 8%;
+    --primary: 223 88% 52%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 217 30% 92%;
+    --secondary-foreground: 220 49% 8%;
+    --muted: 217 30% 92%;
+    --muted-foreground: 218 17% 33%;
+    --accent: 217 30% 90%;
+    --accent-foreground: 220 49% 8%;
+    --destructive: 352 100% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 218 27% 82%;
+    --input: 218 27% 78%;
+    --ring: 223 88% 52%;
+    --radius: 0px;
+
+    --info: 223 88% 45%;
+    --tf1red: 352 100% 39%;
+    --success: 156 79% 26%;
+    --warning: 38 100% 29%;
+    --danger: 352 100% 39%;
+    --data: 201 96% 31%;
+    --pub: 272 72% 45%;
+    --stage: 220 30% 88%;
+
+    --chart-1: 223 88% 52%;
+    --chart-2: 352 100% 45%;
+    --chart-3: 156 79% 32%;
+    --chart-4: 38 100% 40%;
+    --chart-5: 272 72% 50%;
+  }
+
+  .dark {
+    --background: 225 44% 7%;
+    --foreground: 222 41% 94%;
+    --card: 224 39% 11%;
+    --card-foreground: 222 41% 94%;
+    --popover: 224 39% 12%;
+    --popover-foreground: 222 41% 94%;
+    --primary: 223 88% 52%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 223 35% 16%;
+    --secondary-foreground: 222 41% 94%;
+    --muted: 223 35% 16%;
+    --muted-foreground: 221 23% 70%;
+    --accent: 223 33% 19%;
+    --accent-foreground: 222 41% 94%;
+    --destructive: 352 100% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 223 31% 22%;
+    --input: 223 31% 28%;
+    --ring: 222 100% 68%;
+
+    --info: 222 100% 70%;
+    --tf1red: 358 100% 68%;
+    --success: 155 67% 48%;
+    --warning: 39 100% 56%;
+    --danger: 358 100% 68%;
+    --data: 197 100% 62%;
+    --pub: 274 100% 76%;
+    --stage: 225 40% 9%;
+
+    --chart-1: 222 100% 66%;
+    --chart-2: 358 100% 66%;
+    --chart-3: 155 67% 48%;
+    --chart-4: 39 100% 56%;
+    --chart-5: 274 100% 76%;
+  }
+}
+
+@layer base {
+  html { font-size: 16px; }
+  * { border-color: hsl(var(--border)); border-radius: 0 !important; }
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    -webkit-font-smoothing: antialiased;
+    font-weight: 400;
+  }
+  ::selection { background-color: hsl(var(--primary) / 0.35); }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+  * { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background-color: transparent; }
+  ::-webkit-scrollbar-thumb { background-color: hsl(var(--border)); }
+  ::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--muted-foreground) / 0.6); }
+}
+
+@layer components {
+  /* Un seul style de bouton plein (primaire). Tous les autres boutons sont « contour ». */
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 border border-border bg-transparent px-2.5 py-1 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 border border-primary bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-icon {
+    @apply inline-flex h-7 w-7 items-center justify-center border border-border text-foreground transition-colors hover:bg-accent;
+  }
+  .field {
+    @apply border border-input bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground;
+  }
+  .panel {
+    @apply border border-border bg-card text-card-foreground;
+  }
+  .eyebrow {
+    @apply text-[0.65rem] font-medium uppercase tracking-[0.12em] text-muted-foreground;
+  }
+  .kbd {
+    @apply inline-flex min-w-[1.25rem] items-center justify-center border border-border border-b-2 bg-muted px-1 font-mono text-[0.65rem] text-foreground;
+  }
+}
+
+@layer utilities {
+  .stage-bg {
+    background-color: hsl(var(--stage));
+    background-image:
+      linear-gradient(hsl(var(--border) / 0.35) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--border) / 0.35) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .hit-flash { animation: hitflash 0.9s ease-out; }
+  @keyframes hitflash {
+    from { background-color: hsl(var(--primary) / 0.28); }
+    to { background-color: transparent; }
+  }
+  .pulse-dot { animation: pulsedot 1.4s ease-in-out infinite; }
+  @keyframes pulsedot { 50% { opacity: 0.35; } }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .scrollbar-none { scrollbar-width: none; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+}
