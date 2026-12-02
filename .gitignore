@@ -13,3 +13,11 @@ dist
 *.tsbuildinfo
 *.log
 .DS_Store
+# Playwright
+tests/reports/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+# Windows
+Thumbs.db

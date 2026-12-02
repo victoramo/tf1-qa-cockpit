@@ -1,0 +1,7 @@
+{
+  "project": "TF1 QA Cockpit",
+  "mode": "qa",
+  "alwaysReviewCode": true,
+  "alwaysGenerateTests": true,
+  "alwaysAssessRisks": true
+}

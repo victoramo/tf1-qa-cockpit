@@ -5,13 +5,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report tests/reports/html"
   },
   "prisma": {
     "seed": "tsx --require dotenv/config scripts/safe-seed.ts"
   },
   "devDependencies": {
     "@next/swc-wasm-nodejs": "16.4.5",
+    "@playwright/test": "^1.65.2",
     "@types/bcryptjs": "2.4.6",
     "@types/jsonwebtoken": "9.0.7",
     "@types/node": "22.0.0",

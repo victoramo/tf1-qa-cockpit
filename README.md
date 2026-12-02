@@ -44,18 +44,18 @@ public/              images et icônes
 
 ## Raccourcis clavier
 
-| Touche | Action |
-|---|---|
-| `Ctrl+K` | Palette de commandes |
-| `?` | Aide des raccourcis |
-| `Échap` | Fermer l'overlay / retour |
-| `Espace` | Lecture / pause |
-| `R` | Rotation de l'appareil |
-| `N` / `O` | Changer de réseau / mode hors ligne |
-| `A` / `V` | Brouillon d'anomalie / verdict |
-| `P` / `C` | Pause de la capture / vider les hits |
-| `1` / `2` / `3` | Filtre des hits : tous / Data / Pub |
+| Touche          | Action                               |
+| --------------- | ------------------------------------ |
+| `Ctrl+K`        | Palette de commandes                 |
+| `?`             | Aide des raccourcis                  |
+| `Échap`         | Fermer l'overlay / retour            |
+| `Espace`        | Lecture / pause                      |
+| `R`             | Rotation de l'appareil               |
+| `N` / `O`       | Changer de réseau / mode hors ligne  |
+| `A` / `V`       | Brouillon d'anomalie / verdict       |
+| `P` / `C`       | Pause de la capture / vider les hits |
+| `1` / `2` / `3` | Filtre des hits : tous / Data / Pub  |
 
 ## Auteur
 
-BOUKERSI Aomar — Lead QA, TF1+
+— Lead QA, TF1+
