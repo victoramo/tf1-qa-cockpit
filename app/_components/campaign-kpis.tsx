@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { AlertTriangle, Bug, CalendarClock, CheckCircle2, ClipboardCheck, Database, Loader2, MonitorSmartphone, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { useQa } from '@/lib/qa-store';
-import { CAMPAIGN, EXPECTED_VERSION } from '@/lib/mock-fleet';
+import { EXPECTED_VERSION } from '@/lib/mock-fleet';
+import { CAMPAIGNS } from '@/lib/releases';
 import type { Anomaly, FleetDevice, TestAccount, TestCase, Verdict } from '@/lib/qa-types';
 import { VerdictBadge, verdictMeta } from '@/components/qa/status';
 
@@ -24,7 +25,17 @@ function Kpi({ icon: Icon, label, value, sub, tone }: { icon: LucideIcon; label:
   );
 }
 
+function useCampaignInfo() {
+  const campaign = useQa(s => CAMPAIGNS[s.activeExecution]);
+  const version = useQa(s => s.builds.find(b => b.id === s.activeBuildId)?.version ?? EXPECTED_VERSION);
+  return { campaign, version };
+}
+export function CampaignHeading() {
+  const { campaign, version } = useCampaignInfo();
+  return <p className="text-sm text-muted-foreground">{campaign.name} · {campaign.sprint} · build ciblée <span className="font-mono text-foreground">{version}</span></p>;
+}
 export default function CampaignKpis() {
+  const { campaign, version } = useCampaignInfo();
   const tests = useQa((s) => s.tests);
   const anomalies = useQa((s) => s.anomalies);
   const fleet = useQa((s) => s.fleet);
@@ -59,7 +70,7 @@ export default function CampaignKpis() {
     <section id="campagne" className="scroll-mt-16 space-y-4" aria-labelledby="campagne-title">
       <h3 id="campagne-title" className="sr-only">KPIs et campagne active</h3>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi icon={ClipboardCheck} label="Avancement du plan" value={`${stats.executed}/${stats.total}`} sub={`${stats.counts.A_FAIRE} tests restants · exécution ${CAMPAIGN.execution}`} tone="text-primary" />
+        <Kpi icon={ClipboardCheck} label="Avancement du plan" value={`${stats.executed}/${stats.total}`} sub={`${stats.counts.A_FAIRE} tests restants · exécution ${campaign.execution}`} tone="text-primary" />
         <Kpi icon={CheckCircle2} label="Taux de PASS" value={`${stats.passRate} %`} sub={`${stats.counts.PASS} PASS · ${stats.counts.FAIL} FAIL · ${stats.counts.BLOQUE} bloqué`} tone="text-success" />
         <Kpi icon={Bug} label="Anomalies ouvertes" value={String(stats.open)} sub={`${stats.blocking} bloquante(s) ou critique(s)`} tone="text-danger" />
         <Kpi icon={ShieldCheck} label="Flotte conforme" value={`${stats.conform}/${stats.online}`} sub={`devices en ligne sur ${EXPECTED_VERSION}`} tone="text-info" />
@@ -69,9 +80,9 @@ export default function CampaignKpis() {
         <div className="panel space-y-4 p-4 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="eyebrow">Campagne active · {CAMPAIGN.tool}</p>
-              <p className="mt-1 text-base font-medium">{CAMPAIGN.name}</p>
-              <p className="font-mono text-xs text-muted-foreground">Plan {CAMPAIGN.plan} · Exécution {CAMPAIGN.execution} · {CAMPAIGN.sprint}</p>
+              <p className="eyebrow">Campagne active · {campaign.tool}</p>
+              <p className="mt-1 text-base font-medium">{campaign.name}</p>
+              <p className="font-mono text-xs text-muted-foreground">Plan {campaign.plan} · Exécution {campaign.execution} · {campaign.sprint}</p>
             </div>
             <Link href="/cockpit" className="btn">Reprendre le test {idx + 1}/{stats.total}</Link>
           </div>
@@ -99,7 +110,7 @@ export default function CampaignKpis() {
             <div>
               <p className="eyebrow flex items-center gap-1"><MonitorSmartphone className="h-3 w-3" aria-hidden /> Device imposé</p>
               <p className="mt-1 text-sm">{current?.device ?? '—'}</p>
-              <p className="text-xs text-muted-foreground">Domaine {current?.domain ?? '—'} · build {EXPECTED_VERSION}</p>
+              <p className="text-xs text-muted-foreground">Domaine {current?.domain ?? '—'} · build ciblée {version}</p>
             </div>
           </div>
         </div>
@@ -107,11 +118,11 @@ export default function CampaignKpis() {
         <div className="panel flex flex-col gap-3 border-l-4 border-l-warning p-4 shadow-sm" role="region" aria-label="Alerte reset PRÉPROD">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-warning" aria-hidden />
-            <p className="text-sm font-medium">Reset PRÉPROD du lundi · <span className="text-warning">{CAMPAIGN.nextResetIn}</span></p>
+            <p className="text-sm font-medium">Reset PRÉPROD du lundi · <span className="text-warning">{campaign.nextResetIn}</span></p>
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-            <dt className="text-muted-foreground">Dernier reset</dt><dd>{CAMPAIGN.lastReset}</dd>
-            <dt className="text-muted-foreground">Prochain reset</dt><dd className="flex items-center gap-1"><CalendarClock className="h-3 w-3" aria-hidden />{CAMPAIGN.nextReset}</dd>
+            <dt className="text-muted-foreground">Dernier reset</dt><dd>{campaign.lastReset}</dd>
+            <dt className="text-muted-foreground">Prochain reset</dt><dd className="flex items-center gap-1"><CalendarClock className="h-3 w-3" aria-hidden />{campaign.nextReset}</dd>
             <dt className="text-muted-foreground">À rechauffer</dt><dd>{stats.awaiting} compte(s) de test (historique, recos, offres)</dd>
           </dl>
           {jdd?.running && (

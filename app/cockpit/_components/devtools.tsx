@@ -1,0 +1,20 @@
+'use client';
+import {useState} from 'react';
+import {useQa,useShallow} from '@/lib/qa-store';
+import {requestAction} from '@/lib/integrations/action-client';
+import {downloadBlob} from './ui';
+function inspect(root:HTMLElement){return Array.from(root.querySelectorAll<HTMLElement>('button,a,input,select,video,[role="button"]')).slice(0,40).map(el=>{
+ let n:HTMLElement|null=el;const path:string[]=[];while(n&&n!==root){const p:HTMLElement|null=n.parentElement;if(!p)break;path.unshift(n.tagName.toLowerCase()+':nth-child('+(Array.from(p.children).indexOf(n)+1)+')');n=p;}
+ return {tag:el.tagName.toLowerCase(),selector:':scope > '+path.join(' > ')};
+});}
+function Diagnostics(){const {d,session,hits,network,screen}=useQa(useShallow(s=>({d:s.fleet.find(d=>d.id===s.activeDeviceId),session:s.session,hits:s.hits,network:s.network,screen:s.app.screen})));const [nodes,setNodes]=useState<ReturnType<typeof inspect>>([]),[log,setLog]=useState(''),[busy,setBusy]=useState(false),[remote,setRemote]=useState('');if(!d)return null;
+ const scoped=hits.filter(h=>h.source==='cockpit'&&h.device===d.short&&h.session===session);
+ const root=()=>{const el=document.getElementById('qa-primary-mirror');return el?.dataset.device===d.id?el:null;};
+ return <section data-testid="qa-devtools" className="min-h-0 space-y-3 overflow-auto p-3"><p className="eyebrow">DevTools · miroir simulé</p><h3 className="font-medium">{d.short} · {d.os}</h3><p className="text-xs text-muted-foreground">DOM du miroir rendu, pas de débogueur natif. {d.platform==='web'?'Vue web':d.frame==='tv'?'Commandes TV':'Contrôles tactiles'} · écran {screen}. Aucun script libre.</p>
+ <div className="flex flex-wrap gap-1"><button className="btn" onClick={()=>{const el=root();setNodes(el?inspect(el):[]);setLog(el?'Instantané local du DOM.':'Miroir indisponible.');}}>Inspecter le DOM du miroir</button><button className="btn" onClick={()=>setLog(scoped.length+' hits · '+scoped.filter(h=>h.missing.length||h.envWarn).length+' signalés · réseau '+network)}>Résumé réseau</button><button className="btn" onClick={()=>{setLog('Session '+session+' · '+d.os+' '+d.osVersion+' · '+screen);}}>État de la session</button></div>
+ <p className="text-xs" role="status" data-testid="diagnostic-log">{log}</p><details open={nodes.length?true:undefined} className="border p-2"><summary className="text-xs">Localisateurs · {nodes.length}</summary><ol data-testid="dom-snapshot" className="max-h-56 space-y-1 overflow-auto">{nodes.map(n=><li key={n.selector}><button className="text-left font-mono text-[0.68rem]" title={n.selector} onClick={()=>{const node=root()?.querySelector(n.selector);if(node){node.animate([{outline:'2px solid currentColor'},{outline:'2px solid transparent'}],{duration:1000});setLog(n.selector);}else setLog('Instantané périmé : inspectez de nouveau.');}}>{n.tag} · {n.selector.split(' > ').slice(-2).join(' > ')}</button></li>)}</ol></details>
+ <details className="border p-2"><summary className="text-xs">Trace réseau expurgée ({scoped.length})</summary>{scoped.slice(-12).map(h=><p className="font-mono text-xs" key={h.id}>{h.time} · {h.event} · {h.status}</p>)}</details>
+ <div className="space-y-1 border-t pt-2"><p className="eyebrow">Cible fournisseur · {d.short}</p><button className="btn" disabled={busy} onClick={async()=>{setBusy(true);try{const data=await requestAction('diagnostics',{device:d.id});if(data.device!==d.id)throw new Error('Cible incohérente.');setRemote(data.status+' · '+data.latencyMs+' ms · '+data.errors+' erreur(s)');}catch(e){setRemote(e instanceof Error?e.message:'Diagnostic indisponible.');}finally{setBusy(false);}}}>Interroger la cible autorisée</button><p role="status" className="text-xs">{remote}</p></div>
+ <button className="btn" onClick={()=>downloadBlob(JSON.stringify({device:d.id,screen,network,nodes,events:scoped.slice(-60).map(({event,status,time})=>({event,status,time}))},null,2),'diagnostic-'+d.id+'.json','application/json')}>Exporter le diagnostic expurgé</button></section>;
+}
+export default function DevTools(){const key=useQa(s=>s.activeDeviceId+':'+s.session);return <Diagnostics key={key}/>;}

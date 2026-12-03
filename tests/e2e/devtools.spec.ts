@@ -1,0 +1,4 @@
+import {expect,test} from '@playwright/test';
+test('DevTools limite ses diagnostics au miroir actif et exporte uniquement des métriques',async({page})=>{
+ await page.goto('/cockpit');await page.getByTestId('inspector-toggle').click();await page.getByRole('tab',{name:'DevTools'}).click();const panel=page.getByTestId('qa-devtools');await panel.getByRole('button',{name:'Inspecter le DOM du miroir'}).click();await expect(panel.getByTestId('dom-snapshot')).toContainText('button');await expect(panel.getByTestId('dom-snapshot')).not.toContainText('Replier la barre latérale');await panel.getByRole('button',{name:'Résumé réseau'}).click();await expect(panel.getByTestId('diagnostic-log')).toContainText('hits');
+});

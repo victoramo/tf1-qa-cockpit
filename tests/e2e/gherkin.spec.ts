@@ -1,0 +1,5 @@
+import {expect,test} from '@playwright/test';
+import {convertFeature, SAMPLE_FEATURE} from '../../lib/gherkin';
+test('la conversion produit une assertion Playwright sur le vrai miroir',()=>{const out=convertFeature(SAMPLE_FEATURE);expect(out.diagnostics).toEqual([]);expect(out.script).toContain("from '@playwright/test'");expect(out.script).toContain('toBeVisible()');expect(out.scenarios.length).toBe(1);});
+test('un raccourci dans le script exporté attend l’hydratation du cockpit',()=>{const out=convertFeature('Feature: Verification\nScenario: Check\n Given the cockpit is open\n When I prepare a verdict\n Then the verdict preview is visible');expect(out.script).toBeTruthy();expect(out.script).toMatch(/header time[\s\S]+keyboard.press/);});
+test('une étape ou structure non reconnue bloque tout export avec sa ligne',()=>{const out=convertFeature(SAMPLE_FEATURE+'\n Et une étape inconnue');expect(out.script).toBeNull();expect(out.diagnostics[0]).toMatch(/ligne \d+/i);expect(convertFeature('Feature: vide').script).toBeNull();});

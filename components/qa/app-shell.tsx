@@ -11,7 +11,10 @@ import {
 import { useQa } from '@/lib/qa-store';
 import { useMounted } from '@/components/client-only';
 import type { DrawerTab } from '@/lib/store-types';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { SessionControls } from '@/app/cockpit/_components/cockpit-tools';
 import QaRuntime from './qa-runtime';
+import NotificationCenter from './notification-center';
 import CommandPalette from './command-palette';
 
 const VIEWS: { href: string; tag: string; label: string; icon: LucideIcon }[] = [
@@ -41,7 +44,7 @@ function Logo({ compact }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2">
       <span className="flex items-center">
-        <span className="bg-primary px-1.5 py-0.5 text-sm font-semibold tracking-tight text-primary-foreground">TF1</span>
+        <span className="bg-[#173D9E] px-1.5 py-0.5 text-sm font-semibold tracking-tight text-white">TF1</span>
         <span className="bg-[#E8001D] px-1 py-0.5 text-sm font-semibold text-white">+</span>
       </span>
       {!compact && <span className="text-sm font-medium tracking-tight">QA Cockpit</span>}
@@ -102,7 +105,7 @@ function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
           : A_SECTIONS.map((sec) => {
             const Icon = sec.icon;
             return (
-              <a key={sec.id} href={pathname === '/' ? `#${sec.id}` : `/#${sec.id}`} onClick={onNavigate} title={collapsed ? sec.label : undefined}
+              <a key={sec.id} href={pathname === '/' ? `#section-${sec.id}` : `/#section-${sec.id}`} onClick={onNavigate} title={collapsed ? sec.label : undefined}
                 className="flex items-center gap-2.5 px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 {!collapsed && sec.label}
@@ -125,6 +128,11 @@ function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
   );
 }
 
+function ShellClock() {
+  const clock = useQa(s => s.clock);
+  return <time className="hidden w-16 shrink-0 text-right font-mono text-xs text-muted-foreground 2xl:inline" suppressHydrationWarning>{clock || '--:--:--'}</time>;
+}
+
 export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '/';
   const [pref, setPref] = useState<boolean | null>(null);
@@ -132,10 +140,15 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const collapsed = pref ?? pathname.startsWith('/cockpit');
   const zoom = useQa((s) => s.zoom);
   const env = useQa((s) => s.env);
-  const clock = useQa((s) => s.clock);
+  const inCockpit = pathname.startsWith('/cockpit');
   const setZoom = useQa((s) => s.setZoom);
   const setOverlay = useQa((s) => s.setOverlay);
   const view = VIEWS.find((v) => (v.href === '/' ? pathname === '/' : pathname.startsWith(v.href))) ?? VIEWS[0];
+  const zoomControls = (<div className="inline-flex items-center" role="group" aria-label="Zoom">
+            <button type="button" className="btn-icon" onClick={() => setZoom(zoom - 10)} aria-label="Dézoomer" disabled={zoom <= 70}><Minus className="h-3.5 w-3.5" /></button>
+            <button type="button" className="h-7 w-12 border-y border-border font-mono text-[0.68rem] hover:bg-accent" onClick={() => setZoom(100)} title="Réinitialiser le zoom">{zoom} %</button>
+            <button type="button" className="btn-icon" onClick={() => setZoom(zoom + 10)} aria-label="Zoomer" disabled={zoom >= 150}><Plus className="h-3.5 w-3.5" /></button>
+          </div>);
   const zoomStyle = { zoom: zoom / 100, '--qa-zoom': zoom / 100 } as CSSProperties;
 
   return (
@@ -167,28 +180,25 @@ export default function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <div className={collapsed ? 'lg:pl-14' : 'lg:pl-60'}>
-        <header className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-border bg-background/85 px-3 backdrop-blur no-print">
+        <header className="sticky top-0 z-20 flex min-h-12 flex-wrap items-center gap-1 py-1 sm:h-12 sm:flex-nowrap border-b border-border bg-background/85 px-2 sm:gap-2 sm:px-3 backdrop-blur no-print">
           <button type="button" className="btn-icon lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Ouvrir le menu"><Menu className="h-4 w-4" /></button>
-          <div className="lg:hidden"><Logo compact /></div>
+          <div className="hidden min-[420px]:block lg:hidden"><Logo compact /></div>
           <div className="hidden min-w-0 items-baseline gap-2 md:flex">
             <span className="text-[0.65rem] uppercase tracking-[0.14em] text-muted-foreground">{view.tag}</span>
             <h1 className="truncate text-sm font-medium">{view.label}</h1>
           </div>
-          <button type="button" onClick={() => setOverlay('cli')} className="mx-auto flex h-8 w-full max-w-md items-center gap-2 border border-input bg-card px-2.5 text-left text-xs text-muted-foreground hover:border-primary" aria-label="Ouvrir la barre de commande">
+          {inCockpit && <SessionControls />}
+          <button type="button" onClick={() => setOverlay('cli')} className={inCockpit ? 'btn studio-tool ml-auto' : 'mx-auto flex h-8 w-full max-w-md items-center gap-2 border border-input bg-card px-2.5 text-left text-xs text-muted-foreground hover:border-primary'} aria-label="Ouvrir la barre de commande">
             <Search className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate font-mono">devices, env, commandes, base de connaissances…</span>
-            <span className="ml-auto flex shrink-0 gap-0.5"><span className="kbd">Ctrl</span><span className="kbd">K</span></span>
+            <span className={inCockpit ? 'hidden xl:inline' : 'truncate font-mono'}>{inCockpit ? 'Commandes' : 'devices, env, commandes, base de connaissances…'}</span>
+            <span className={inCockpit ? 'hidden 2xl:flex gap-0.5' : 'ml-auto flex shrink-0 gap-0.5'}><span className="kbd">Ctrl</span><span className="kbd">K</span></span>
           </button>
-          <span className={`hidden items-center gap-1 border px-2 py-1 font-mono text-[0.68rem] sm:inline-flex ${env === 'PROD' ? 'border-danger/50 bg-danger/10 text-danger' : 'border-info/40 bg-info/10 text-info'}`} title="Environnement courant">
+          {!inCockpit && <span className={`hidden items-center gap-1 border px-2 py-1 font-mono text-[0.68rem] sm:inline-flex ${env === 'PROD' ? 'border-danger/50 bg-danger/10 text-danger' : 'border-info/40 bg-info/10 text-info'}`} title="Environnement courant">
             <span className={`h-1.5 w-1.5 ${env === 'PROD' ? 'bg-danger pulse-dot' : 'bg-info'}`} aria-hidden />
             {env === 'PROD' ? 'PROD' : 'PRÉPROD'}
-          </span>
-          <span className="hidden w-16 text-right font-mono text-xs text-muted-foreground xl:inline" suppressHydrationWarning>{clock || '--:--:--'}</span>
-          <div className="hidden items-center sm:flex" role="group" aria-label="Zoom">
-            <button type="button" className="btn-icon" onClick={() => setZoom(zoom - 10)} aria-label="Dézoomer" disabled={zoom <= 70}><Minus className="h-3.5 w-3.5" /></button>
-            <button type="button" className="h-7 w-12 border-y border-border font-mono text-[0.68rem] hover:bg-accent" onClick={() => setZoom(100)} title="Réinitialiser le zoom">{zoom} %</button>
-            <button type="button" className="btn-icon" onClick={() => setZoom(zoom + 10)} aria-label="Zoomer" disabled={zoom >= 150}><Plus className="h-3.5 w-3.5" /></button>
-          </div>
+          </span>}
+          <NotificationCenter /><ShellClock />
+          {inCockpit ? <Popover><PopoverTrigger asChild><button type="button" className="btn studio-tool font-mono" data-testid="zoom-trigger" aria-label="Régler le zoom">{zoom} %</button></PopoverTrigger><PopoverContent align="end" aria-label="Zoom du cockpit" data-testid="zoom-panel" data-qa-layer className="w-auto">{zoomControls}</PopoverContent></Popover> : <div className="hidden sm:block">{zoomControls}</div>}
           <ThemeButton />
           <button type="button" className="btn-icon" onClick={() => setOverlay('help')} aria-label="Aide et raccourcis clavier" title="Raccourcis ( ? )"><HelpCircle className="h-3.5 w-3.5" /></button>
         </header>

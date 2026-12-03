@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, type KeyboardEvent } from 'react';
+import QaAssistant from './qa-assistant';
 import { useRouter } from 'next/navigation';
 import {
   BookOpen, Bug, Camera, ClipboardList, Database, Eraser, FileText, Gauge, Keyboard, MonitorPlay, Pause, RefreshCcw,
@@ -155,6 +156,7 @@ function Cli({ onClose }: { onClose: () => void }) {
   );
 }
 
+function PaletteBody({close}:{close:()=>void}){const [assistant,setAssistant]=useState(false);const context=useQa(s=>s.activeExecution+':'+s.activeDeviceId+':'+s.currentTestId);return <><div className="flex gap-2 border-b p-2"><button className="btn" aria-pressed={!assistant} onClick={()=>setAssistant(false)}>Commandes</button><button className="btn" aria-pressed={assistant} onClick={()=>setAssistant(true)}>Assistant QA</button></div>{assistant?<QaAssistant key={context}/>:<Cli onClose={close}/>}</>;}
 /** Overlay unique : barre de commande (Ctrl+K) ou aide raccourcis (?). Jamais empilés. */
 export default function CommandPalette() {
   const overlay = useQa((s) => s.overlay);
@@ -171,7 +173,7 @@ export default function CommandPalette() {
           </span>
           <button type="button" className="btn-icon" onClick={close} aria-label="Fermer"><X className="h-3.5 w-3.5" /></button>
         </div>
-        {overlay === 'cli' ? <Cli onClose={close} /> : <HelpPanel />}
+        {overlay === 'cli' ? <PaletteBody close={close} /> : <HelpPanel />}
       </div>
     </div>
   );

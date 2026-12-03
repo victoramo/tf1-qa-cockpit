@@ -1,0 +1,8 @@
+import {z} from 'zod';
+import {authorizeRegistry,RegistryError} from '@/lib/integrations/registry.server';
+import {boundedJson} from '@/lib/integrations/transport.server';
+const headers={'Cache-Control':'no-store'};const count=z.number().int().min(0).max(100000);
+export async function POST(req:Request){try{if(await authorizeRegistry(req)!=='verified')throw new RegistryError(403,'Modèle désactivé en démo. Le guide local reste disponible.');const url=process.env.QA_LLM_URL,model=process.env.QA_LLM_MODEL,key=process.env.QA_LLM_KEY;if(!url||new URL(url).protocol!=='https:'||!model||!key)throw new RegistryError(503,'Modèle serveur non configuré.');
+ const v=z.strictObject({topic:z.enum(['recette','priorisation','installation']),observed:count,tests:count,openIssues:count}).safeParse(await boundedJson(new Response(req.body),2048));if(!v.success)throw new RegistryError(400,'Contexte invalide.');
+ const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000),body:JSON.stringify({model,max_tokens:400,messages:[{role:'system',content:'Aide QA TF1+, en français. Donne deux conseils prudents à partir de ces seuls compteurs. Aucun outil, verdict ou action.'},{role:'user',content:JSON.stringify(v.data)}]})});if(!res.ok)throw new Error();const msg=z.object({choices:z.array(z.object({message:z.object({content:z.string().min(1).max(6000)})})).min(1)}).parse(await boundedJson(res));return Response.json({answer:msg.choices[0].message.content},{headers});
+ }catch(e){return Response.json({error:e instanceof RegistryError?e.message:'Modèle indisponible.'},{status:e instanceof RegistryError?e.status:502,headers});}}

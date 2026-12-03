@@ -7,7 +7,7 @@ import type {
 
 export type Overlay = null | 'cli' | 'help';
 export type LeftTab = 'fleet' | 'jdd' | 'accounts' | 'pairing';
-export type InspectorTab = 'data' | 'pub' | 'fil';
+export type InspectorTab = 'data' | 'pub' | 'fil' | 'devtools';
 export type DrawerTab = 'plan' | 'anomalies' | 'auto' | 'rapport' | 'sante';
 export type DrawerSize = 'closed' | 'open' | 'tall';
 export type HitFilter = 'all' | 'data' | 'pub';
@@ -16,6 +16,7 @@ export type PairMode = 'auto' | 'jetable' | 'manuel';
 export type TvKey = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'play' | 'home';
 
 export interface InstallJob {
+  connected?: boolean;
   deviceId: string;
   buildId: string;
   version: string;
@@ -132,7 +133,7 @@ export interface QaData {
   autoRun: AutoRun;
   health: HealthState;
   anomalyDraft: AnomalyDraft | null;
-  verdictDraft: { testId: string; verdict: Verdict; comment: string } | null;
+  verdictDraft: { execution: string; session: string; testId: string; testKey: string; evidences: number; verdict: Verdict; comment: string } | null;
   formatFilter: AdFormat[];
   // Mini-app TF1+
   app: MiniAppState;
@@ -182,7 +183,7 @@ export interface QaActions {
   tickDump: () => void;
   // Flotte, builds, pipeline
   toggleKeepAlive: (id: string) => void;
-  startInstall: (deviceId: string, buildId: string) => void;
+  startInstall: (deviceId: string, buildId: string, connected?: boolean) => void | Promise<void>;
   tickInstalls: () => void;
   moveBuild: (buildId: string, to: BuildStatus) => void;
   tickPipeline: () => void;
@@ -201,11 +202,11 @@ export interface QaActions {
   openAnomalyDraft: () => void;
   updateAnomalyDraft: (patch: Partial<AnomalyDraft>) => void;
   discardAnomalyDraft: () => void;
-  submitAnomaly: (targets: { jira: boolean; slack: boolean }) => Promise<void>;
+  submitAnomaly: (preview: { draft: AnomalyDraft; jira: boolean; slack: boolean }) => Promise<void>;
   openVerdict: (verdict?: Verdict) => void;
   updateVerdictDraft: (patch: Partial<{ verdict: Verdict; comment: string }>) => void;
   cancelVerdict: () => void;
-  confirmVerdict: () => Promise<void>;
+  confirmVerdict: (preview: NonNullable<QaData['verdictDraft']>, publish?: () => Promise<void>) => Promise<void>;
   tickParallel: () => void;
   startAutoRun: (box: string) => void;
   tickAutoRun: () => void;
@@ -234,6 +235,6 @@ export interface QaActions {
   clearCache: () => void;
 }
 
-export type QaState = QaData & QaActions;
+export type QaState = Omit<QaData, 'ecosystem'> & QaActions & import('./store-releases').ReleaseSlice & import('./store-integrations').IntegrationSlice & import('./store-workbench').WorkbenchSlice;
 export type SetFn = (partial: Partial<QaState> | ((s: QaState) => Partial<QaState>)) => void;
 export type GetFn = () => QaState;

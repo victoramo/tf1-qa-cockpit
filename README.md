@@ -1,7 +1,9 @@
 # TF1+ QA Cockpit — v1.0.0
 
 Prototype de cockpit QA pour la recette **Data & Pub** de l'application **TF1+** (mobile, tablette, TV).
-C'est un outil autonome : aucune base de données, aucune authentification. Toutes les données (flotte, builds, JDD, hits, campagnes pub) sont **simulées** et les bugs injectés sont volontaires, pour la démonstration.
+La **démo locale** est autonome : ni BDD, ni compte, ni fournisseur. Les données initiales et les bugs pédagogiques sont simulés. Les appels fournisseur sont facultatifs, contrôlés côté serveur et distincts du mode de démonstration.
+
+**[Parcours illustré de cinq minutes : Android RC4 sur le Pixel 8](docs/presentation/README.md)** · [Contrats des intégrations et limites de déploiement](docs/integrations.md).
 
 ## Fonctionnalités principales
 
@@ -12,7 +14,7 @@ C'est un outil autonome : aucune base de données, aucune authentification. Tout
   - À droite : inspecteur Data (hits, conformité du plan de taggage), Pub (preroll / midroll / Pause Ad) et Fil.
   - En bas : anomalies (aperçu Jira / Slack), tests automatisés, Rapport PO en PDF.
 - **Verdicts Xray × Wiztower** : ils ne sont jamais envoyés sans confirmation, et un aperçu est obligatoire avant tout envoi.
-- **Palette de commandes** (`Ctrl+K`), aide des raccourcis (`?`), thème sombre ou clair, zoom, accessibilité WCAG AA.
+- **Palette de commandes** (`Ctrl+K`), aide des raccourcis (`?`), assistant de recette local, thèmes clair/sombre et zoom. WCAG AA est un objectif, pas une certification.
 
 ## Démarrage
 
@@ -20,7 +22,7 @@ Prérequis : Node.js ≥ 20.9 et Yarn.
 
 ```bash
 yarn install
-yarn dev        # http://localhost:3000
+yarn dev --hostname 127.0.0.1        # http://127.0.0.1:3000
 ```
 
 Build de production :
@@ -37,7 +39,9 @@ app/                 pages : / (Vue A) et /cockpit (Vue B)
 components/qa/       shell, palette de commandes, raccourcis, badges de statut
 components/ui/       composants d'interface
 lib/mock-*.ts        données simulées (flotte, contenus)
-lib/qa-api.ts        couche API mockée (ENDPOINTS + http()), prête à brancher
+lib/qa-api.ts        opérations simulées et façade du registre
+app/api/integrations/ routes serveur (accès, profils, actions, événements, publications, runner, assistant)
+lib/integrations/    contrats, transports autorisés et contrôles serveur
 lib/qa-store.ts      store zustand en slices (store-*.ts)
 public/              images et icônes
 ```

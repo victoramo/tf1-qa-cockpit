@@ -1,6 +1,7 @@
 // Couche API simulée — prête à brancher.
 // Chaque fonction reproduit la signature d'un vrai service (Xray, Jira, Slack, Firebase, TestFlight, TARS, Witbe…).
 // Pour brancher le vrai backend : remplacer `mock()` par `http()` dans la fonction concernée — l'UI ne change pas.
+import type { publicDefinition, RegistryDefinition } from './integrations/contracts';
 import type { Anomaly, BuildStatus, TestAccount, Verdict } from './qa-types';
 
 export const ENDPOINTS = {
@@ -43,7 +44,18 @@ export async function http<T>(endpoint: string, body?: unknown, method: 'GET' | 
 const fill = (tpl: string, params: Record<string, string>) =>
   Object.entries(params ?? {}).reduce((acc: string, [k, v]: [string, string]) => acc.replace(`:${k}`, encodeURIComponent(v)), tpl);
 
+async function registryRequest<T>(suffix: string, method='GET', payload?:unknown):Promise<T> {
+  const res=await fetch('/api/integrations/services'+suffix,{method,cache:'no-store',headers:{'Content-Type':'application/json'},body:payload===undefined?undefined:JSON.stringify(payload)});
+  if(!res.ok) throw new Error((await res.json()).error || 'Registre indisponible.');
+  return res.status===204?undefined as T:res.json();
+}
 export const qaApi = {
+  registry: {
+    list:()=>registryRequest<ReturnType<typeof publicDefinition>[]>(''),
+    save:(service:RegistryDefinition,replace:boolean)=>registryRequest(replace?'/'+encodeURIComponent(service.id):'',replace?'PUT':'POST',service),
+    remove:(id:string)=>registryRequest('/'+encodeURIComponent(id),'DELETE'),
+    health:(id:string)=>registryRequest<{status:'ok';latencyMs:number}>('/'+encodeURIComponent(id)+'/health','POST'),
+  },
   fleet: {
     install: (deviceId: string, buildId: string) =>
       mock(fill(ENDPOINTS.install, { deviceId }), { jobId: `inst-${deviceId}-${buildId}`, queued: true }, 250),

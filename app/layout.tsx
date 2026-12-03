@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Sora, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -25,20 +26,19 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'TF1+ QA Cockpit' },
 };
 
-export const viewport = { themeColor: '#0a0f1f' };
+export const viewport = { themeColor: '#202023' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr" suppressHydrationWarning>
-      <head>
-        <script src="https://apps.abacus.ai/chatllm/appllm-lib.js" />
-      </head>
+
       <body className={`${sora.variable} ${mono.variable} font-sans`}>
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
           <AppShell>{children}</AppShell>
           <Toaster position="bottom-right" />
           {/* IMPORTANT: Do not remove — handles chunk loading race conditions in the dev server */}
           <ChunkLoadErrorHandler />
+          <Script src="https://apps.abacus.ai/chatllm/appllm-lib.js" strategy="afterInteractive" />
         </ThemeProvider>
       </body>
     </html>

@@ -5,7 +5,7 @@ import { CheckCircle2, Download, Eye, FileDown, FileText, Hourglass, Loader2, Ma
 import { toast } from 'sonner';
 import { useQa, useShallow } from '@/lib/qa-store';
 import { qaApi } from '@/lib/qa-api';
-import { CAMPAIGN, EXPECTED_VERSION } from '@/lib/mock-fleet';
+import { CAMPAIGNS, type Campaign } from '@/lib/releases';
 import { nowStamp } from '@/lib/store-core';
 import type { Anomaly, Hit, TestCase, Verdict } from '@/lib/qa-types';
 import { StatusPill, type Tone } from '@/components/qa/status';
@@ -27,15 +27,15 @@ function recommend(tests: TestCase[], anomalies: Anomaly[]): Reco {
   return { label: 'Go', tone: 'success', icon: CheckCircle2, reason: 'Tous les tests sont passés.' };
 }
 
-function buildMarkdown(tests: TestCase[], anomalies: Anomaly[], stats: { captures: number; hits: number; nonConform: number }, sections: Sections, stamp: string): string {
+function buildMarkdown(campaign: Campaign, build: string, env: string, tests: TestCase[], anomalies: Anomaly[], stats: { captures: number; hits: number; nonConform: number }, sections: Sections, stamp: string): string {
   const count = (v: Verdict) => tests.filter((t: TestCase) => t.verdict === v).length;
   const executed = tests.length - count('A_FAIRE');
   const reco = recommend(tests, anomalies);
   const open = anomalies.filter((a: Anomaly) => a.status !== 'Corrigée');
   const out: string[] = [
-    `# Rapport QA — ${CAMPAIGN.name}`,
-    `Campagne ${CAMPAIGN.plan} · exécution ${CAMPAIGN.execution} · ${CAMPAIGN.tool} · ${CAMPAIGN.sprint}`,
-    `Build testé : ${EXPECTED_VERSION} · environnement PRÉPROD · généré le ${stamp || '(à l’export)'}`,
+    `# Rapport QA — ${campaign.name}`,
+    `Campagne ${campaign.plan} · exécution ${campaign.execution} · ${campaign.tool} · ${campaign.sprint}`,
+    `Build testé : ${build} · environnement ${env} · généré le ${stamp || '(à l’export)'}`,
     '',
     '## Synthèse',
     `- Recommandation : **${reco.label}** — ${reco.reason}`,
@@ -124,6 +124,7 @@ function renderMd(md: string): ReactNode[] {
 /** Onglet Rapport PO : aperçu, export MD / PDF, partage avec aperçu avant envoi. */
 export default function DrawerReport() {
   const s = useQa(useShallow((st) => ({
+    execution: st.activeExecution, env: st.env, build: st.fleet.find(d => d.id === st.activeDeviceId)?.installedBuild ?? 'Aucun build',
     tests: st.tests, anomalies: st.anomalies, captures: st.captures.length, hits: st.hits.length,
     nonConform: st.hits.reduce((n: number, h: Hit) => n + (h.ours && ((h.missing?.length ?? 0) > 0 || h.envWarn) ? 1 : 0), 0),
   })));
@@ -134,21 +135,22 @@ export default function DrawerReport() {
   const [recipients, setRecipients] = useState('po.tf1plus@tf1.fr, product.data@tf1.fr');
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState<null | 'pdf' | 'send'>(null);
-  const tests = s.tests ?? [];
-  const anomalies = s.anomalies ?? [];
+  const campaign = CAMPAIGNS[s.execution];
+  const tests = s.tests;
+  const anomalies = s.anomalies;
   const stats = useMemo(() => ({ captures: s.captures, hits: s.hits, nonConform: s.nonConform }), [s.captures, s.hits, s.nonConform]);
-  const md = useMemo(() => buildMarkdown(tests, anomalies, stats, sections, stamp), [tests, anomalies, stats, sections, stamp]);
+  const md = useMemo(() => buildMarkdown(campaign, s.build, s.env, tests, anomalies, stats, sections, stamp), [campaign, s.build, s.env, tests, anomalies, stats, sections, stamp]);
   const reco = useMemo(() => recommend(tests, anomalies), [tests, anomalies]);
   const list = recipients.split(/[,;\s]+/).map((x: string) => x.trim()).filter(Boolean);
   const invalid = list.filter((x: string) => !EMAIL.test(x));
-  const filename = `rapport-qa-${CAMPAIGN.execution}.${format}`;
-  const freshMd = () => { const st = nowStamp(); setStamp(st); return buildMarkdown(tests, anomalies, stats, sections, st); };
+  const filename = `rapport-qa-${campaign.execution}.${format}`;
+  const freshMd = () => { const st = nowStamp(); setStamp(st); return buildMarkdown(campaign, s.build, s.env, tests, anomalies, stats, sections, st); };
 
-  const downloadMd = () => downloadBlob(freshMd(), `rapport-qa-${CAMPAIGN.execution}.md`, 'text/markdown;charset=utf-8');
+  const downloadMd = () => downloadBlob(freshMd(), `rapport-qa-${campaign.execution}.md`, 'text/markdown;charset=utf-8');
   const downloadPdf = async () => {
     setBusy('pdf');
     try {
-      downloadBlob(await exportPdf(freshMd()), `rapport-qa-${CAMPAIGN.execution}.pdf`);
+      downloadBlob(await exportPdf(freshMd()), `rapport-qa-${campaign.execution}.pdf`);
     } catch (err) {
       console.error('Export PDF impossible', err);
       toast.error('Export PDF impossible.');
@@ -214,7 +216,7 @@ export default function DrawerReport() {
           {preview && (
             <div className="mt-2 space-y-1.5 border border-info/50 p-2" aria-live="polite">
               <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-[0.65rem]">
-                <dt className="text-muted-foreground">Objet</dt><dd>[QA TF1+] {CAMPAIGN.execution} — {reco.label}</dd>
+                <dt className="text-muted-foreground">Objet</dt><dd>[QA TF1+] {campaign.execution} — {reco.label}</dd>
                 <dt className="text-muted-foreground">À</dt><dd className="break-all font-mono">{list.join(', ')}</dd>
                 <dt className="text-muted-foreground">Pièce jointe</dt><dd className="font-mono">{filename}</dd>
                 <dt className="text-muted-foreground">Sections</dt><dd>Synthèse{sections.tests ? ', tests' : ''}{sections.anomalies ? ', anomalies' : ''}{sections.evidence ? ', preuves' : ''}</dd>

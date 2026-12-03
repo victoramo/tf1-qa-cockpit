@@ -1,17 +1,14 @@
 'use client';
 
-import { memo, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type DragEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Bug, Camera, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, Columns2, CornerUpLeft, Gavel, Globe2, Home, Layers, Loader2, MonitorSmartphone,
-  Package, Pause, Play, RotateCw, Undo2, Video, Wifi, WifiOff,
+  Bug, Camera, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CornerUpLeft, Gavel, Home, Loader2, Pause, Play, RotateCw, Undo2, Video,
 } from 'lucide-react';
 import { useQa, useShallow } from '@/lib/qa-store';
-import { NETWORK_LABEL } from '@/lib/store-core';
-import { SCREEN_LABEL } from '@/lib/store-player';
 import type { FleetDevice } from '@/lib/qa-types';
-import type { InstallJob, ParallelRun, TvKey } from '@/lib/store-types';
-import { ConformityBadge, StatusPill, VerdictBadge } from '@/components/qa/status';
+import type { ParallelRun, TvKey } from '@/lib/store-types';
+import { StatusPill, VerdictBadge } from '@/components/qa/status';
 import MiniApp, { type AppLayout } from './mini-app';
 import { Bar, Kbd } from './ui';
 
@@ -36,7 +33,7 @@ function useFitScale(w: number, h: number) {
       const r = entries?.[0]?.contentRect;
       if (!r) return;
       const s = Math.min(1, (r.width - 24) / w, (r.height - 24) / h);
-      setScale(Number.isFinite(s) ? Math.max(0.3, Math.round(s * 100) / 100) : 1);
+      setScale(Number.isFinite(s) ? Math.max(0.01, Math.floor(s * 100) / 100) : 1);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -47,7 +44,7 @@ function useFitScale(w: number, h: number) {
 function RemoteBtn({ k, label, icon: Icon, primary = false }: { k: TvKey; label: string; icon: LucideIcon; primary?: boolean }) {
   return (
     <button type="button" aria-label={label} title={label} onClick={() => qa().tvKey(k)}
-      className={`flex h-8 w-8 items-center justify-center border text-white transition-colors ${primary ? 'border-primary bg-primary hover:bg-primary/80' : 'border-neutral-600 bg-neutral-800 hover:bg-neutral-700'}`}>
+      className={`flex h-8 w-8 items-center justify-center border transition-colors ${primary ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/80' : 'text-white border-neutral-600 bg-neutral-800 hover:bg-neutral-700'}`}>
       <Icon className="h-4 w-4" aria-hidden />
     </button>
   );
@@ -106,21 +103,6 @@ const DeviceFrame = memo(function DeviceFrame({ device, landscape }: { device: F
   );
 });
 
-function InstallBadge({ deviceId }: { deviceId: string }) {
-  const job = useQa((s) => (s.installs ?? []).find((j: InstallJob) => j.deviceId === deviceId) ?? null);
-  if (!job) return null;
-  return (
-    <span className="inline-flex items-center gap-1.5 border border-info/40 bg-card px-1.5 py-0.5 text-[0.68rem]">
-      <Loader2 className="h-3 w-3 animate-spin text-info" aria-hidden />Installation {job.version} · {job.progress} %
-      <Bar value={job.progress} className="w-16" />
-    </span>
-  );
-}
-
-function Chip({ icon: Icon, children, title }: { icon: LucideIcon; children: ReactNode; title?: string }) {
-  return <span title={title} className="inline-flex items-center gap-1 border border-border bg-card px-1.5 py-0.5 text-[0.68rem] text-foreground"><Icon className="h-3 w-3 text-info" aria-hidden />{children}</span>;
-}
-
 function QBtn({ icon: Icon, label, k, onClick, disabled }: { icon: LucideIcon; label: string; k?: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button type="button" className="btn" onClick={onClick} disabled={disabled} title={k ? `${label} (${k})` : label}>
@@ -129,26 +111,10 @@ function QBtn({ icon: Icon, label, k, onClick, disabled }: { icon: LucideIcon; l
   );
 }
 
-function DeviceBadges({ device }: { device: FleetDevice }) {
-  const v = useQa(useShallow((s) => ({ network: s.network, geo: s.geo, session: s.session, screen: s.app.screen, launched: s.app.launched, env: s.env })));
-  return (
-    <div className="flex flex-wrap items-center gap-1">
-      <Chip icon={MonitorSmartphone} title={device.kind}>{device.short} · {device.os} {device.osVersion}</Chip>
-      <Chip icon={Package}>{device.installedBuild ?? 'Aucun build'}</Chip>
-      <ConformityBadge installed={device.installedBuild} />
-      <StatusPill tone={v.network === 'offline' ? 'warning' : 'muted'} icon={v.network === 'offline' ? WifiOff : Wifi} label={NETWORK_LABEL[v.network] ?? v.network} />
-      <Chip icon={Globe2} title="Géolocalisation simulée">Géo {v.geo}</Chip>
-      <Chip icon={Layers} title="Session de capture"><span className="font-mono">{v.session}</span></Chip>
-      <Chip icon={Columns2}>{v.launched ? SCREEN_LABEL[v.screen] : 'App fermée'} · {v.env}</Chip>
-      <InstallBadge deviceId={device.id} />
-    </div>
-  );
-}
-
 function QuickActions({ device }: { device: FleetDevice }) {
   const playing = useQa((s) => s.app.playing);
   return (
-    <div className="flex flex-wrap items-center justify-center gap-1 border-t border-border bg-card/80 px-2 py-1.5">
+    <div aria-label="Commandes du miroir" role="group" className="stage-actions flex flex-wrap items-center justify-center gap-1 border-t border-border bg-card px-2 py-2">
       <QBtn icon={playing ? Pause : Play} label={playing ? 'Pause' : 'Lecture'} k="Espace" onClick={() => qa().togglePlay()} />
       <QBtn icon={Undo2} label="Retour" k="Échap" onClick={() => qa().back()} />
       <QBtn icon={RotateCw} label="Pivoter" k="R" onClick={() => qa().rotate()} disabled={!rotatable(device)} />
@@ -199,7 +165,7 @@ export default function Mirror() {
   const a = device ? frameSize(device, landA) : { w: 300, h: 620 };
   const b = twin ? frameSize(twin, landB) : null;
   const groupW = b ? a.w + b.w + 40 : a.w;
-  const groupH = (b ? Math.max(a.h, b.h) : a.h) + 24;
+  const groupH = b ? Math.max(a.h, b.h) + 24 : a.h;
   const { ref, scale } = useFitScale(groupW, groupH);
 
   const kindOf = (e: DragEvent<HTMLElement>): null | 'build' | 'content' => {
@@ -225,20 +191,19 @@ export default function Mirror() {
   if (!device) return <section className="p-4 text-sm text-muted-foreground">Aucun device dans la flotte.</section>;
 
   return (
-    <section aria-label="Miroir du device" className="flex min-w-0 flex-col border-b border-border lg:border-x xl:min-h-0 xl:border-b-0">
-      <div className="border-b border-border bg-card/60 px-2 py-1.5"><DeviceBadges device={device} /></div>
+    <section aria-label="Miroir du device" className="studio-mirror flex min-h-0 min-w-0 flex-col bg-card">
       <div
         ref={ref}
         onDragOver={onDragOver}
         onDragLeave={(e: DragEvent<HTMLDivElement>) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null); }}
         onDrop={onDrop}
-        className={`stage-bg relative h-[660px] min-h-0 xl:h-auto xl:flex-1 ${over ? 'outline-dashed outline-2 -outline-offset-8 outline-info' : ''}`}
+        className={`stage-bg relative min-h-0 flex-1 ${over ? 'outline-dashed outline-2 -outline-offset-8 outline-info' : ''}`}
       >
         <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
           <div style={{ width: groupW * scale, height: groupH * scale }}>
             <div className="flex items-start gap-10" style={{ width: groupW, height: groupH, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-              <div>
-                <p className="mb-1.5 h-4 text-center text-[0.7rem] text-muted-foreground">{twin ? `Principal · ${device.short}` : `${device.name} · ${device.kind}`}</p>
+              <div id="qa-primary-mirror" data-device={device.id}>
+                {twin && <p className="mb-1.5 h-4 text-center text-[0.7rem] text-muted-foreground">Principal · {device.short}</p>}
                 <DeviceFrame device={device} landscape={landA} />
               </div>
               {twin && (
@@ -257,6 +222,7 @@ export default function Mirror() {
             </span>
           </div>
         )}
+        <span aria-hidden className="pointer-events-none absolute left-3 top-3 text-[0.62rem] font-medium uppercase tracking-[.16em] text-muted-foreground">Miroir {twin ? '/ Duo' : '/ 01'}</span>
         <span className="pointer-events-none absolute bottom-2 right-2 font-mono text-[0.65rem] text-muted-foreground">échelle {Math.round(scale * 100)} %</span>
       </div>
       {v.mode === 'parallele' && <ParallelPanel />}

@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { memo, useMemo, useState } from 'react';
 import { ChevronDown, Download, Globe2, History, MonitorPlay, Search, Smartphone, Tablet, Tv, Zap, type LucideIcon } from 'lucide-react';
+import { ranked } from '@/lib/audience';
+import AudienceCard from './audience-card';
 import { useQa } from '@/lib/qa-store';
 import { EXPECTED_VERSION } from '@/lib/mock-fleet';
 import type { Build, DeviceStatus, FleetDevice, FrameKind, Platform, QaProfile, UsageEntry } from '@/lib/qa-types';
@@ -128,15 +130,16 @@ export default function FleetBoard() {
   const [nonConform, setNonConform] = useState(false);
   const [query, setQuery] = useState('');
 
+  const deadline=useQa(s=>s.deadline),audience=useQa(s=>s.audience);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (fleet ?? []).filter((d: FleetDevice) =>
+    return (deadline?ranked(fleet,audience):fleet).filter((d: FleetDevice) =>
       (profile === 'Tous' || d.profiles.includes(profile))
       && (status === 'tous' || d.status === status)
       && (target === 'tous' || d.platform === target)
       && (!nonConform || d.installedBuild !== EXPECTED_VERSION)
       && (!q || `${d.name} ${d.kind} ${d.os} ${d.osVersion} ${d.browser ?? ''} ${d.location}`.toLowerCase().includes(q)));
-  }, [fleet, profile, status, target, nonConform, query]);
+  }, [fleet, profile, status, target, nonConform, query, deadline, audience]);
 
   const lowBattery = (fleet ?? []).filter((d: FleetDevice) => d.battery !== null && d.battery < 20).length;
 
@@ -154,6 +157,7 @@ export default function FleetBoard() {
         </label>
       </div>
 
+      <AudienceCard />
       <div className="panel flex flex-wrap items-center gap-x-4 gap-y-2 p-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Profil QA">
           <span className="eyebrow mr-1">Profil</span>

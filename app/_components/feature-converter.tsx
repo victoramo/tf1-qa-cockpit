@@ -1,0 +1,14 @@
+'use client';
+import {useMemo,useState} from 'react';
+import {convertFeature,SAMPLE_FEATURE,stepBook} from '@/lib/gherkin';
+import {downloadBlob} from '@/app/cockpit/_components/ui';
+export default function FeatureConverter(){const [source,setSource]=useState(SAMPLE_FEATURE),[error,setError]=useState(''),[run,setRun]=useState(''),[busy,setBusy]=useState(false);const result=useMemo(()=>convertFeature(source),[source]);
+ return <section className="space-y-3" aria-label="Convertisseur Gherkin"><h3 className="font-medium">Gherkin → Playwright</h3><label className="block text-sm">Coller un scénario .feature<textarea data-testid="feature-source" className="field mt-1 h-36 w-full font-mono text-xs" disabled={busy} value={source} maxLength={32768} onChange={e=>{setSource(e.target.value);setError('');setRun('');}}/></label>
+ <label className="block text-xs">Importer un fichier .feature<input className="mt-1 block" type="file" disabled={busy} accept=".feature,text/plain" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;setRun('');if(f.size>32768){setError('Fichier trop volumineux (32 Kio).');return;}try{setSource(await f.text());setError('');}catch{setError('Lecture du fichier impossible.');}}}/></label>
+ <details className="border p-2 text-xs"><summary>Vocabulaire pris en charge (FR / EN)</summary><ul>{Object.values(stepBook).map(s=><li key={s.fr}>{s.fr} / {s.en}</li>)}</ul></details>
+ {error&&<p role="alert">{error}</p>}{result.diagnostics.length>0&&<ul role="status" className="text-sm text-warning">{result.diagnostics.slice(0,12).map((d,i)=><li key={i}>{d}</li>)}</ul>}
+ {result.script&&<details className="border p-2 text-xs"><summary>Aperçu du test · {result.scenarios.length} scénario(s)</summary><pre className="overflow-x-auto p-2">{result.script}</pre></details>}
+ <button className="btn-primary" disabled={!result.script||!!error} onClick={()=>result.script&&downloadBlob(result.script,'recette-cockpit.spec.ts','text/plain;charset=utf-8')}>Télécharger le .spec.ts</button>
+ <div className="space-y-2 border-t pt-2"><p className="text-xs">Runner local facultatif · navigateur isolé, sans fournisseur.</p><button className="btn" disabled={busy||!result.script||!!error} onClick={async()=>{setBusy(true);setRun('Run en cours…');try{const res=await fetch('/api/integrations/runs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({feature:source})});const data=await res.json();setRun(res.ok?data.passed+'/'+data.total+' scénario(s) réussi(s).':data.error);}catch{setRun('Runner indisponible.');}finally{setBusy(false);}}}>Exécuter dans le runner local</button><p role="status" className="text-xs">{run}</p></div>
+ </section>;
+}

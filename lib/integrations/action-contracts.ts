@@ -1,0 +1,12 @@
+import {z} from 'zod';
+import {audienceSchema} from '../audience';
+export const actionName=z.enum(['audience','diagnostics','install','document','publish']);
+export type Action=z.infer<typeof actionName>;
+const key=z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+export const target=z.strictObject({execution:key,source:z.enum(['Jira','Confluence','Xray']),key});
+export const documentBody=z.strictObject({title:z.string().trim().min(1).max(140),body:z.string().min(1).max(12000),version:z.number().int().positive()});
+export const input={audience:z.strictObject({}),diagnostics:z.strictObject({device:key}),install:z.strictObject({device:key,build:key}),document:target,publish:target.extend({body:documentBody.shape.body,version:documentBody.shape.version,confirmation:z.string().uuid()})};
+const xrayStatus=z.enum(['PASSED','FAILED','BLOCKED','TODO']);
+export const verdictReceiptInput=z.strictObject({testExecIssueKey:key,testIssueKey:key,status:xrayStatus,comment:z.string().max(8000),evidences:z.number().int().nonnegative()});
+export const output={audience:audienceSchema,diagnostics:z.object({device:key,status:z.enum(['online','offline']),latencyMs:z.number().int().nonnegative().max(120000),errors:z.number().int().nonnegative().max(1000000)}),install:z.object({device:key,build:key,status:z.literal('installed')}),document:target.extend(documentBody.shape).strip(),publish:target.extend({version:documentBody.shape.version,status:z.literal('published'),appliedStatus:xrayStatus.optional()}).strip()};
+export const ruleSchema=z.strictObject({service:z.string().regex(/^[a-z][a-z0-9-]{0,47}$/),devices:z.array(key).optional(),builds:z.array(key).optional(),documents:z.array(target).optional(),tool:z.string().regex(/^[A-Za-z][\w.-]{0,63}$/).optional()});

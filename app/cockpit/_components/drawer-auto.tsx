@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { Bot, CheckCircle2, CircleDashed, Code2, Copy, Crosshair, Download, Loader2, Play, Router } from 'lucide-react';
 import { useQa, useShallow } from '@/lib/qa-store';
-import { CAMPAIGN, EXPECTED_VERSION } from '@/lib/mock-fleet';
+import HubLauncher from '@/app/_components/hub-launcher';
+import { CAMPAIGNS, type Campaign } from '@/lib/releases';
+import { EXPECTED_VERSION } from '@/lib/mock-fleet';
 import type { FleetDevice, Hit, QaAction, TestCase } from '@/lib/qa-types';
 import { StatusPill } from '@/components/qa/status';
 import { Bar, SectionTitle, Segmented, copyText, downloadBlob } from './ui';
@@ -24,7 +26,7 @@ const esc = (s: string) => (s ?? '').replace(/'/g, "\\'");
 const quoted = (label: string) => /«\s?([^»]+?)\s?»/.exec(label ?? '')?.[1] ?? null;
 
 /** Traduit un geste enregistré en commande Wizguard + localisateur XPath (simulé, conventions TF1+). */
-function toCommand(label: string): { locator: string; command: string } {
+function toCommand(label: string, version: string): { locator: string; command: string } {
   const l = (label ?? '').toLowerCase();
   const title = quoted(label);
   const tap = (xp: string) => ({ locator: xp, command: `await app.tap("${xp}")` });
@@ -32,7 +34,7 @@ function toCommand(label: string): { locator: string; command: string } {
   if (l.includes('hors ligne') && !l.includes('lire')) return { locator: '—', command: "await network.set('offline')" };
   if (l.includes('réseau')) return { locator: '—', command: 'await network.cycle()' };
   if (l.includes('capture') || l.includes('vidéo 60')) return { locator: '—', command: 'await device.screenshot()' };
-  if (l.includes('lancer l') && l.includes('app')) return { locator: "//*[@resource-id='tf1:id/splash']", command: `await app.launch({ build: '${EXPECTED_VERSION}', env: 'preprod' })` };
+  if (l.includes('lancer l') && l.includes('app')) return { locator: "//*[@resource-id='tf1:id/splash']", command: `await app.launch({ build: '${version}', env: 'preprod' })` };
   if (l.includes('lire hors ligne')) return tap(`//*[@resource-id='tf1:id/downloads']//*[@text='${esc(title ?? '')}']`);
   if (l.includes('télécharger')) return tap(`//*[@content-desc='Télécharger ${esc(title ?? '')}']`);
   if (l.startsWith('ouvrir «')) return tap(`//*[@resource-id='tf1:id/rail_item'][@content-desc='${esc(title ?? '')}']`);
@@ -47,15 +49,15 @@ function toCommand(label: string): { locator: string; command: string } {
   return tap(`//*[@text='${esc(label)}']`);
 }
 
-function buildScript(lang: Lang, steps: Step[], test: TestCase | null, target: string): string {
+function buildScript(lang: Lang, steps: Step[], test: TestCase | null, target: string, campaign: Campaign, version: string): string {
   const name = `${test?.key ?? 'TFP-T-000'} — ${test?.title ?? 'Scénario enregistré'}`;
   if (lang === 'gherkin') {
     const lines = [
       `# langue: fr`,
-      `# Généré par TF1+ QA Cockpit · ${CAMPAIGN.plan} · cible ${target}`,
+      `# Généré par TF1+ QA Cockpit · ${campaign.plan} · cible ${target}`,
       `Fonctionnalité: ${name}`,
       `  Scénario: Rejeu des gestes enregistrés`,
-      `    Étant donné l'app TF1+ ${EXPECTED_VERSION} installée en PRÉPROD sur "${target}"`,
+      `    Étant donné l'app TF1+ ${version} installée en PRÉPROD sur "${target}"`,
     ];
     steps.forEach((s: Step) => {
       lines.push(`    Quand ${s.locator === '—' ? `j'exécute "${s.command.replace('await ', '')}"` : `je touche l'élément "${s.locator}"`}  # ${s.label}`);
@@ -65,7 +67,7 @@ function buildScript(lang: Lang, steps: Step[], test: TestCase | null, target: s
   }
   const lines = [
     `// Script Wizguard — généré par TF1+ QA Cockpit`,
-    `// ${CAMPAIGN.plan} · ${CAMPAIGN.execution} · cible ${target}`,
+    `// ${campaign.plan} · ${campaign.execution} · cible ${target}`,
     `import { scenario, expectHit } from '@wizguard/core';`,
     ``,
     `scenario('${esc(name)}', async ({ app, device, player, network }) => {`,
@@ -81,7 +83,7 @@ function buildScript(lang: Lang, steps: Step[], test: TestCase | null, target: s
 
 /** Onglet Tests Auto : gestes → script Wizguard (XPath), rejeu sur box Witbe avec captures. */
 export default function DrawerAuto() {
-  const s = useQa(useShallow((st) => ({ actions: st.actions, hits: st.hits, autoRun: st.autoRun, fleet: st.fleet, tests: st.tests, currentTestId: st.currentTestId })));
+  const s = useQa(useShallow((st) => ({ campaign: CAMPAIGNS[st.activeExecution], version: st.builds.find(b => b.id === st.activeBuildId)?.version ?? EXPECTED_VERSION, actions: st.actions, hits: st.hits, autoRun: st.autoRun, fleet: st.fleet, tests: st.tests, currentTestId: st.currentTestId })));
   const [lang, setLang] = useState<Lang>('wizguard');
   const [box, setBox] = useState<string>(s.autoRun?.box ?? 'witbe1');
   const boxes = useMemo(() => (s.fleet ?? []).filter((d: FleetDevice) => d.kind === 'Witbe'), [s.fleet]);
@@ -99,10 +101,10 @@ export default function DrawerAuto() {
     return (s.actions ?? [])
       .filter((a: QaAction) => !/^(Verdict|Lancer le script|Créer une anomalie)/.test(a.label ?? ''))
       .slice(-20)
-      .map((a: QaAction) => ({ id: a.id, label: a.label, ...toCommand(a.label), events: [...(byAction.get(a.id) ?? [])].slice(0, 4) }));
-  }, [s.actions, s.hits]);
+      .map((a: QaAction) => ({ id: a.id, label: a.label, ...toCommand(a.label, s.version), events: [...(byAction.get(a.id) ?? [])].slice(0, 4) }));
+  }, [s.actions, s.hits, s.version]);
 
-  const script = useMemo(() => buildScript(lang, steps, test, target?.name ?? 'Witbe'), [lang, steps, test, target?.name]);
+  const script = useMemo(() => buildScript(lang, steps, test, target?.name ?? 'Witbe', s.campaign, s.version), [lang, steps, test, target?.name, s.campaign, s.version]);
   const run = s.autoRun;
   const running = run?.status === 'running';
   const offline = target?.status === 'hors_ligne';
@@ -111,6 +113,7 @@ export default function DrawerAuto() {
   return (
     <div className="grid gap-3 p-3 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <section className="min-w-0">
+        <div className="mb-2"><HubLauncher/></div>
         <SectionTitle icon={Code2} right={
           <>
             <Segmented<Lang> label="Format du script" value={lang} onChange={setLang} options={[{ value: 'wizguard', label: 'Wizguard (JS)' }, { value: 'gherkin', label: 'Gherkin' }]} />

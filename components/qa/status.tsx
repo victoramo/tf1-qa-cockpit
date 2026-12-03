@@ -8,10 +8,10 @@ import { EXPECTED_VERSION } from '@/lib/mock-fleet';
 export type Tone = 'success' | 'danger' | 'warning' | 'info' | 'muted' | 'pub' | 'data';
 
 export const TONE_CLASS: Record<Tone, string> = {
-  success: 'border-success/40 bg-success/10 text-success',
-  danger: 'border-danger/40 bg-danger/10 text-danger',
-  warning: 'border-warning/40 bg-warning/10 text-warning',
-  info: 'border-info/40 bg-info/10 text-info',
+  success: 'border-transparent bg-[var(--badge-success)] text-success',
+  danger: 'border-transparent bg-[var(--badge-danger)] text-danger',
+  warning: 'border-transparent bg-[var(--badge-warning)] text-warning',
+  info: 'border-transparent bg-[var(--badge-info)] text-info',
   muted: 'border-border bg-muted text-muted-foreground',
   pub: 'border-pub/40 bg-pub/10 text-pub',
   data: 'border-data/40 bg-data/10 text-data',
@@ -51,7 +51,7 @@ export function DeviceStatusBadge({ s }: { s: DeviceStatus }) {
 const BUILD: Record<BuildStatus, { tone: Tone; icon: LucideIcon; label: string }> = {
   en_cours: { tone: 'info', icon: Loader2, label: 'En cours' },
   livre: { tone: 'data', icon: PackageCheck, label: 'Livré' },
-  en_test: { tone: 'pub', icon: Clock, label: 'En test' },
+  en_test: { tone: 'info', icon: Clock, label: 'En test' },
   bloque: { tone: 'warning', icon: Ban, label: 'Bloqué' },
   go_prod: { tone: 'success', icon: Rocket, label: 'Go prod' },
   no_go: { tone: 'danger', icon: XCircle, label: 'No go' },
@@ -77,7 +77,7 @@ export function ConformityBadge({ installed }: { installed: string | null }) {
   if (!installed) return <StatusPill tone="muted" icon={PlugZap} label="Aucun build" />;
   return installed === EXPECTED_VERSION
     ? <StatusPill tone="success" icon={CheckCircle2} label="Conforme" title={`Build attendu ${EXPECTED_VERSION}`} />
-    : <StatusPill tone="danger" icon={ShieldAlert} label="Non conforme" title={`Installé ${installed} · attendu ${EXPECTED_VERSION}`} />;
+    : <StatusPill tone="warning" icon={ShieldAlert} label="Non conforme" title={`Installé ${installed} · attendu ${EXPECTED_VERSION}`} />;
 }
 
 export function BatteryBadge({ level }: { level: number | null }) {

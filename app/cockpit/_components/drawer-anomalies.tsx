@@ -55,20 +55,23 @@ function jsonState(logs: string): boolean {
 function DraftEditor({ draft, tests }: { draft: AnomalyDraft; tests: TestCase[] }) {
   const [jira, setJira] = useState(true);
   const [slack, setSlack] = useState(true);
-  const [preview, setPreview] = useState(false);
+  const [snapshot, setPreview] = useState<{ draft: AnomalyDraft; jira: boolean; slack: boolean } | null>(null);
+  const preview = snapshot?.draft === draft && snapshot.jira === jira && snapshot.slack === slack ? snapshot : null;
   const [busy, setBusy] = useState(false);
-  const update = (patch: Partial<AnomalyDraft>) => { qa().updateAnomalyDraft(patch); setPreview(false); };
+  const update = (patch: Partial<AnomalyDraft>) => { qa().updateAnomalyDraft(patch); setPreview(null); };
   const steps = draft.steps ?? [];
   const validJson = jsonState(draft.logs ?? '');
   const canSend = (draft.title ?? '').trim().length > 3 && (jira || slack);
 
   const send = async () => {
+    if (!preview) return;
     setBusy(true);
     try {
-      await qa().submitAnomaly({ jira, slack });
+      await qa().submitAnomaly(preview);
     } catch (err) {
       console.error('Création d’anomalie impossible', err);
       toast.error('Envoi de l’anomalie impossible.');
+    } finally {
       setBusy(false);
     }
   };
@@ -125,8 +128,8 @@ function DraftEditor({ draft, tests }: { draft: AnomalyDraft; tests: TestCase[] 
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-2">
-        <label className="inline-flex items-center gap-1 text-[0.7rem]"><input type="checkbox" checked={jira} onChange={(e) => { setJira(e.target.checked); setPreview(false); }} className="accent-[hsl(var(--info))]" />Jira (projet TFP)</label>
-        <label className="inline-flex items-center gap-1 text-[0.7rem]"><input type="checkbox" checked={slack} onChange={(e) => { setSlack(e.target.checked); setPreview(false); }} className="accent-[hsl(var(--info))]" />Slack #qa-tf1plus</label>
+        <label className="inline-flex items-center gap-1 text-[0.7rem]"><input type="checkbox" checked={jira} onChange={(e) => { setJira(e.target.checked); setPreview(null); }} className="accent-[hsl(var(--info))]" />Jira (projet TFP)</label>
+        <label className="inline-flex items-center gap-1 text-[0.7rem]"><input type="checkbox" checked={slack} onChange={(e) => { setSlack(e.target.checked); setPreview(null); }} className="accent-[hsl(var(--info))]" />Slack #qa-tf1plus</label>
       </div>
 
       {preview && (
@@ -159,13 +162,13 @@ function DraftEditor({ draft, tests }: { draft: AnomalyDraft; tests: TestCase[] 
         <button type="button" className="btn" onClick={() => qa().discardAnomalyDraft()} disabled={busy}><Trash2 className="h-3 w-3" aria-hidden />Abandonner</button>
         {preview ? (
           <>
-            <button type="button" className="btn" onClick={() => setPreview(false)} disabled={busy}>Modifier</button>
+            <button type="button" className="btn" onClick={() => setPreview(null)} disabled={busy}>Modifier</button>
             <button type="button" className="btn-primary" onClick={() => void send()} disabled={busy || !canSend}>
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Send className="h-3.5 w-3.5" aria-hidden />}Confirmer l’envoi
             </button>
           </>
         ) : (
-          <button type="button" className="btn-primary" onClick={() => setPreview(true)} disabled={!canSend}><Eye className="h-3.5 w-3.5" aria-hidden />Aperçu avant envoi</button>
+          <button type="button" className="btn-primary" onClick={() => setPreview({ draft, jira, slack })} disabled={!canSend}><Eye className="h-3.5 w-3.5" aria-hidden />Aperçu avant envoi</button>
         )}
       </div>
     </div>

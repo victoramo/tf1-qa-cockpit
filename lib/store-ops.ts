@@ -2,8 +2,10 @@
 import { toast } from 'sonner';
 import { randInt } from './hit-factory';
 import { analyzeTest } from './qa-analysis';
+import { compatible, installRecord } from './install-targets';
+import { requestAction } from './integrations/action-client';
 import { qaApi } from './qa-api';
-import { CAMPAIGN, EXPECTED_VERSION } from './mock-fleet';
+import { EXPECTED_VERSION } from './mock-fleet';
 import type { Anomaly, Build, Capture, FleetDevice, Hit, TestAccount, TestCase } from './qa-types';
 import { findDevice, getContent, nowStamp } from './store-core';
 import type { GetFn, InstallJob, ParallelRun, QaActions, QaState, SetFn } from './store-types';
@@ -20,6 +22,9 @@ const clamp = (n: number) => Math.max(0, Math.min(100, n));
 
 export function createOpsSlice(set: SetFn, get: GetFn): Pick<QaActions, OpsKeys> {
   const act = (label: string) => get().recordAction(label);
+  const sendingAnomalies = new WeakSet<object>();
+  let nextIssue = 4840; // Les anomalies de démo initiales précèdent cette série.
+  const pendingVerdicts = new Set<string>();
   const currentTest = (): TestCase | undefined => get().tests.find((t: TestCase) => t.id === get().currentTestId);
   return {
     toggleKeepAlive: (id) => {
@@ -29,18 +34,28 @@ export function createOpsSlice(set: SetFn, get: GetFn): Pick<QaActions, OpsKeys>
       void qaApi.fleet.keepAlive(id, enabled);
       toast.success(`${d.short} : Keep-Alive ${enabled ? 'activé (device maintenu UP)' : 'désactivé'}.`);
     },
-    startInstall: (deviceId, buildId) => {
+    startInstall: (deviceId, buildId, connected = false) => {
       const s = get();
-      const d = findDevice(s, deviceId);
+      const d = s.fleet.find(target => target.id === deviceId);
+      if (!d) return void toast.error('Appareil inconnu : aucune installation lancée.');
       const b = s.builds.find((x: Build) => x.id === buildId);
       if (!b) return;
       if (d.status === 'hors_ligne') return void toast.error(`${d.short} est hors ligne : installation impossible.`);
-      if (b.target !== d.buildTarget) return void toast.error(`Build ${b.target} incompatible avec ${d.short} (${d.buildTarget}).`);
+      if (!compatible(d, b)) return void toast.error(`Build ${b.target} incompatible avec ${d.short} (${d.buildTarget}).`);
       if (s.installs.some((j: InstallJob) => j.deviceId === deviceId)) return void toast.info('Une installation est déjà en cours sur ce device.');
       const warns: string[] = [];
       if (b.env === 'prod') warns.push('build PROD sur la flotte PRÉPROD');
       if (b.version !== EXPECTED_VERSION) warns.push(`version ${b.version} ≠ attendue ${EXPECTED_VERSION}`);
       const warning = warns.length ? warns.join(' · ') : null;
+      if (connected) {
+        const job = { deviceId, buildId, version:b.version, env:b.env, progress:0, warning, connected:true };
+        set({installs:[...s.installs,job]});
+        return requestAction('install',{device:deviceId,build:buildId}).then(receipt=>{
+          if(receipt.device!==deviceId||receipt.build!==buildId||!get().installs.includes(job))throw new Error('Confirmation incohérente.');
+          set(st=>({fleet:st.fleet.map(f=>f.id!==deviceId?f:{...f,installedBuild:b.version,history:[{when:nowStamp(),who:'Fournisseur',what:installRecord(b)},...f.history]})}));
+          toast.success(d.short+' : installation confirmée par le fournisseur.');
+        }).finally(()=>set(st=>({installs:st.installs.filter(j=>j!==job)})));
+      }
       set({ installs: [...s.installs, { deviceId, buildId, version: b.version, env: b.env, progress: 0, warning }] });
       act(`Installer ${b.version} (${b.number}) sur ${d.short}`);
       void qaApi.fleet.install(deviceId, buildId);
@@ -49,14 +64,15 @@ export function createOpsSlice(set: SetFn, get: GetFn): Pick<QaActions, OpsKeys>
     tickInstalls: () => {
       const s = get();
       if (!s.installs.length) return;
-      const done = s.installs.filter((j: InstallJob) => j.progress + 20 >= 100);
+      const done = s.installs.filter((j: InstallJob) => !j.connected && j.progress + 20 >= 100);
       const doneIds = new Set(done.map((j: InstallJob) => j.deviceId));
       set({
-        installs: s.installs.filter((j: InstallJob) => !doneIds.has(j.deviceId)).map((j: InstallJob) => ({ ...j, progress: j.progress + 20 })),
+        installs: s.installs.filter((j: InstallJob) => !doneIds.has(j.deviceId)).map((j: InstallJob) => j.connected ? j : ({ ...j, progress: j.progress + 20 })),
         fleet: done.length
           ? s.fleet.map((f: FleetDevice) => {
               const j = done.find((x: InstallJob) => x.deviceId === f.id);
-              return j ? { ...f, installedBuild: j.version, history: [{ when: nowStamp(), who: 'Vous', what: `Install ${j.version}` }, ...f.history] } : f;
+              const artifact = j && s.builds.find(b => b.id === j.buildId);
+              return j && artifact ? { ...f, installedBuild: j.version, history: [{ when: nowStamp(), who: 'Vous', what: installRecord(artifact) }, ...f.history] } : f;
             })
           : s.fleet,
       });
@@ -194,38 +210,55 @@ export function createOpsSlice(set: SetFn, get: GetFn): Pick<QaActions, OpsKeys>
     },
     updateAnomalyDraft: (patch) => set((s: QaState) => ({ anomalyDraft: s.anomalyDraft ? { ...s.anomalyDraft, ...patch } : null })),
     discardAnomalyDraft: () => set({ anomalyDraft: null }),
-    submitAnomaly: async (targets) => {
-      const s = get();
-      const draft = s.anomalyDraft;
-      if (!draft) return;
-      const key = `TFP-${4836 + s.anomalies.length}`;
-      const anomaly: Anomaly = { key, ...draft, status: 'Ouverte', created: nowStamp(), reporter: 'Vous (Lead QA)', jira: targets.jira, slack: targets.slack };
-      if (targets.jira) await qaApi.jira.createIssue(anomaly, key);
-      if (targets.slack) await qaApi.slack.post('#qa-tf1plus', `:rotating_light: ${key} — ${draft.title}`);
-      set((st: QaState) => ({
-        anomalies: [anomaly, ...st.anomalies],
-        anomalyDraft: null,
-        tests: st.tests.map((t: TestCase) => (t.key === draft.testKey ? { ...t, anomaly: key } : t)),
-      }));
-      toast.success(`${key} créée${targets.jira ? ' dans Jira' : ''}${targets.slack ? ' et publiée sur #qa-tf1plus' : ''}.`);
+    submitAnomaly: async ({ draft, jira, slack }) => {
+      const origin = get();
+      if (!draft || origin.anomalyDraft !== draft || (!jira && !slack)) throw new Error('Aperçu de l’anomalie périmé.');
+      if (sendingAnomalies.has(draft)) throw new Error('Envoi déjà en cours.');
+      sendingAnomalies.add(draft);
+      const key = 'TFP-' + nextIssue++;
+      const anomaly: Anomaly = { ...draft, key, status: 'Ouverte', created: nowStamp(), reporter: 'Vous (Lead QA)', jira, slack };
+      try {
+        if (jira && !(await qaApi.jira.createIssue(anomaly, key)).ok) throw new Error('Création Jira refusée.');
+        if (slack && !(await qaApi.slack.post('#qa-tf1plus', ':rotating_light: ' + key + ' — ' + draft.title)).ok) throw new Error('Publication Slack refusée.');
+        set(st => {
+          const active = st.activeExecution === origin.activeExecution;
+          const work = active ? st : st.inactiveWork[origin.activeExecution];
+          if (!work) return {};
+          const result = { anomalies: [anomaly, ...work.anomalies], tests: work.tests.map(t => t.key === draft.testKey ? { ...t, anomaly: key } : t) };
+          if (active) return { ...result, anomalyDraft: st.anomalyDraft === draft ? null : st.anomalyDraft };
+          return { inactiveWork: { ...st.inactiveWork, [origin.activeExecution]: { ...work, ...result } } };
+        });
+        toast.success(key + ' créée · ' + origin.activeExecution);
+      } finally { sendingAnomalies.delete(draft); }
     },
     openVerdict: (verdict) => {
       const s = get();
       const t = currentTest();
       if (!t) return;
       const suggestion = analyzeTest(t, s.hits).suggestion;
-      set({ verdictDraft: { testId: t.id, verdict: verdict ?? (suggestion === 'A_FAIRE' ? 'PASS' : suggestion), comment: t.comment ?? '' }, inspectorTab: 'fil' });
+      set({ verdictDraft: { execution: s.activeExecution, session: s.session, testKey: t.key, evidences: s.captures.length, testId: t.id, verdict: verdict ?? (suggestion === 'A_FAIRE' ? 'PASS' : suggestion), comment: t.comment ?? '' }, inspectorTab: 'fil' });
     },
     updateVerdictDraft: (patch) => set((s: QaState) => ({ verdictDraft: s.verdictDraft ? { ...s.verdictDraft, ...patch } : null })),
     cancelVerdict: () => set({ verdictDraft: null }),
-    confirmVerdict: async () => {
-      const draft = get().verdictDraft;
-      const t = get().tests.find((x: TestCase) => x.id === draft?.testId);
-      if (!draft || !t) return;
-      await qaApi.xray.setVerdict(CAMPAIGN.execution, t.key, draft.verdict, draft.comment);
-      set((s: QaState) => ({ verdictDraft: null, tests: s.tests.map((x: TestCase) => (x.id === t.id ? { ...x, verdict: draft.verdict, comment: draft.comment, executedAt: nowStamp() } : x)) }));
-      act(`Verdict ${draft.verdict} confirmé → ${t.key}`);
-      toast.success(`Verdict ${draft.verdict === 'BLOQUE' ? 'Bloqué' : draft.verdict} envoyé à Xray pour ${t.key}.`);
+    confirmVerdict: async (draft,publish) => {
+      const before = get();
+      if (!draft || draft !== before.verdictDraft || draft.execution !== before.activeExecution || draft.session !== before.session || draft.testId !== before.currentTestId) throw new Error('Aperçu périmé : préparez à nouveau le verdict.');
+      const id = draft.execution + '/' + draft.testKey;
+      if (pendingVerdicts.has(id)) throw new Error('Envoi déjà en cours.');
+      pendingVerdicts.add(id);
+      try {
+        if (publish) await publish();
+        else {const result = await qaApi.xray.setVerdict(draft.execution, draft.testKey, draft.verdict, draft.comment);
+          if (!result.ok) throw new Error('Verdict non accepté.');}
+        const apply = (tests: TestCase[]) => tests.map(t => t.id === draft.testId ? { ...t, verdict: draft.verdict, comment: draft.comment, executedAt: nowStamp() } : t);
+        set(s => {
+          if (s.activeExecution === draft.execution) return { tests: apply(s.tests), verdictDraft: s.verdictDraft === draft ? null : s.verdictDraft };
+          const work = s.inactiveWork[draft.execution];
+          return work ? { inactiveWork: { ...s.inactiveWork, [draft.execution]: { ...work, tests: apply(work.tests) } } } : {};
+        });
+        if (get().activeExecution === draft.execution) act('Verdict ' + draft.verdict + ' confirmé → ' + draft.testKey);
+        toast.success('Verdict ' + draft.verdict + ' envoyé à Xray pour ' + draft.testKey + ' · ' + draft.execution);
+      } finally { pendingVerdicts.delete(id); }
     },
     tickParallel: () => {
       const s = get();

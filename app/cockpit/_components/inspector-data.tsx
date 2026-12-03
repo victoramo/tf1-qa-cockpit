@@ -2,15 +2,15 @@
 
 import { memo, useMemo } from 'react';
 import {
-  AlertTriangle, BarChart3, CheckCircle2, Clock, Copy, Eraser, Megaphone, Pause, Play, Radio, Search, ShieldCheck, ShieldX, Star, Terminal, Tv, XCircle,
+  AlertTriangle, BarChart3, CheckCircle2, Clock, Copy, Eraser, Megaphone, Pause, Play, Search, ShieldCheck, ShieldX, Star, Terminal, XCircle,
 } from 'lucide-react';
 import { useQa, useShallow } from '@/lib/qa-store';
-import { ALL_TRACKS } from '@/lib/store-core';
+import HitFilters from './hit-filters';
 import { REQUIRED_KEYS, hitHeaders, isAllowed, toCurl } from '@/lib/hit-factory';
-import type { Hit, HitTrack, HitValue } from '@/lib/qa-types';
-import type { HitFilter, HitView } from '@/lib/store-types';
+import type { Hit, HitValue } from '@/lib/qa-types';
+import type { HitView } from '@/lib/store-types';
 import { StatusPill } from '@/components/qa/status';
-import { Kbd, Segmented, ToggleBtn, copyText } from './ui';
+import { Kbd, Segmented, copyText } from './ui';
 
 const qa = useQa.getState;
 const MAX_ROWS = 200;
@@ -135,9 +135,9 @@ function HitDetail({ hit, view }: { hit: Hit; view: HitView }) {
 export default function InspectorData() {
   const s = useQa(useShallow((st) => ({
     hits: st.hits, hitFilter: st.hitFilter, tracks: st.tracks, search: st.search, oursOnly: st.oursOnly, channelFilter: st.channelFilter,
-    sessionFilter: st.sessionFilter, paused: st.capturePaused, skipped: st.skipped, queue: st.queue.length, dump: st.dump, selectedId: st.selectedHitId, view: st.hitView,
+    sessionFilter: st.sessionFilter, paused: st.capturePaused, skipped: st.skipped, queue: st.queue.length, selectedId: st.selectedHitId, view: st.hitView,
   })));
-  const hits = s.hits ?? [];
+  const hits = s.hits;
 
   const { channels, sessions, counts } = useMemo(() => {
     const ch = new Set<string>();
@@ -162,34 +162,12 @@ export default function InspectorData() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="space-y-1.5 border-b border-border p-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Segmented<HitFilter> label="Filtrer les hits" value={s.hitFilter} onChange={(f: HitFilter) => qa().setHitFilter(f)}
-            options={[{ value: 'all', label: `Tous ${counts.all}`, title: 'Tous (1)' }, { value: 'data', label: `Data ${counts.data}`, icon: BarChart3, title: 'Data (2)' }, { value: 'pub', label: `Pub ${counts.pub}`, icon: Megaphone, title: 'Pub (3)' }]} />
-          <label className="relative min-w-[8rem] flex-1">
-            <span className="sr-only">Rechercher dans les hits</span>
-            <Search className="pointer-events-none absolute left-1.5 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <input className="field w-full pl-6 font-mono" placeholder="event, clé, valeur…" value={s.search} onChange={(e) => qa().setSearch(e.target.value)} />
+        <div className="flex items-center gap-2">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Rechercher dans les hits</span><Search size={14} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input className="field h-8 w-full pl-7" placeholder="Événement, clé, valeur…" value={s.search} onChange={e => qa().setSearch(e.target.value)} />
           </label>
-        </div>
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="eyebrow mr-0.5">Pistes</span>
-          {ALL_TRACKS.map((t: HitTrack) => {
-            const on = (s.tracks ?? []).includes(t);
-            return <button key={t} type="button" aria-pressed={on} onClick={() => qa().toggleTrack(t)} className={`border px-1.5 py-0.5 text-[0.65rem] ${on ? 'border-info/60 bg-info/10 text-info' : 'border-border text-muted-foreground line-through'}`}>{t}</button>;
-          })}
-          <span className="ml-auto"><ToggleBtn pressed={s.oursOnly} onClick={() => qa().toggleOursOnly()} icon={Star} label="Nos hits uniquement" tone="warning" /></span>
-        </div>
-        <div className="flex flex-wrap items-center gap-1">
-          <select aria-label="Filtrer par chaîne" className="field" value={s.channelFilter} onChange={(e) => qa().setChannelFilter(e.target.value)}>
-            <option value="all">Chaîne : toutes</option>
-            {channels.map((c: string) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <select aria-label="Filtrer par session" className="field max-w-[9rem] font-mono" value={s.sessionFilter} onChange={(e) => qa().setSessionFilter(e.target.value)}>
-            <option value="all">Session : toutes</option>
-            {sessions.map((x: string) => <option key={x} value={x}>{x}</option>)}
-          </select>
-          <ToggleBtn pressed={s.dump?.web ?? false} onClick={() => qa().toggleDump('web')} icon={Radio} label="Dump Live Web" title="Capturer le trafic live du site web (hors cockpit)" />
-          <ToggleBtn pressed={s.dump?.tv ?? false} onClick={() => qa().toggleDump('tv')} icon={Tv} label="Dump Live TV" title="Capturer le trafic live des box TV" />
+          <HitFilters channels={channels} sessions={sessions} counts={counts} />
         </div>
         <div className="flex flex-wrap items-center gap-1">
           <button type="button" className="btn" onClick={() => qa().togglePauseCapture()} aria-pressed={s.paused}>

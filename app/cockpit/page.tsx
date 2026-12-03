@@ -6,8 +6,10 @@ export const metadata: Metadata = {
   description: 'Miroir device, inspecteur Data/TMS & Pub, validation et preuves en un seul écran.',
 };
 
-export default async function CockpitPage({ searchParams }: { searchParams: Promise<{ device?: string | string[] }> }) {
+type Params = { device?: string | string[]; build?: string | string[]; campaign?: string | string[] };
+export default async function CockpitPage({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
-  const device = typeof sp?.device === 'string' ? sp.device : null;
-  return <CockpitClient initialDevice={device} />;
+  const param = (v: string | string[] | undefined) => v === undefined ? null : typeof v === 'string' && v ? v : '!invalid';
+  const device = param(sp.device), build = param(sp.build), campaign = param(sp.campaign);
+  return <CockpitClient key={JSON.stringify([device,build,campaign])} initialDevice={device} build={build} campaign={campaign} />;
 }

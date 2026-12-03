@@ -1,5 +1,6 @@
 // Store — helpers partagés, données initiales, actions UI / contexte / hits.
 import { toast } from 'sonner';
+import { compatible } from './install-targets';
 import { buildOurHit, buildVendorHit, rand, type HitContext, type OurHitSpec, type VendorKey } from './hit-factory';
 import { CONTENTS, INITIAL_ACCOUNTS, INITIAL_ANOMALIES, INITIAL_TESTS } from './mock-content';
 import { BUILDS, ECOSYSTEM, EXPECTED_VERSION, FLEET, INITIAL_CAPTURES } from './mock-fleet';
@@ -190,21 +191,23 @@ export function createCoreSlice(set: SetFn, get: GetFn): Pick<QaActions, CoreKey
 
     setEnv: (env) => {
       if (get().env === env) return;
-      set({ env });
+      set({ env, verdictDraft: null, anomalyDraft: null });
       act(`Environnement → ${env === 'PREPROD' ? 'PRÉPROD' : 'PROD'}`);
       if (env === 'PROD') toast.warning('Environnement PROD : chaque hit sera signalé (medium_environment ≠ preprod).');
       else toast.success('Retour en PRÉPROD.');
     },
     setActiveDevice: (id) => {
       const s = get();
-      const d = findDevice(s, id);
+      const d = s.fleet.find(device => device.id === id);
       if (!d || d.id === s.activeDeviceId) return;
       if (d.status === 'hors_ligne') {
         toast.error(`${d.short} est hors ligne — prise en main impossible.`);
         return;
       }
       const twin = s.twinDeviceId === id ? s.activeDeviceId : s.twinDeviceId;
-      set({ activeDeviceId: id, twinDeviceId: twin, session: newSession(), app: { ...INITIAL_APP, launched: false, downloads: {} } });
+      const selectedBuild = s.builds.find(b => b.id === s.activeBuildId);
+      set({ activeDeviceId: id, twinDeviceId: twin, activeBuildId: selectedBuild && compatible(d, selectedBuild) ? selectedBuild.id : null,
+        verdictDraft: null, anomalyDraft: null, session: newSession(), app: { ...INITIAL_APP, launched: false, downloads: {} } });
       act(`Cible → ${d.short}`);
       toast.success(`Cible active : ${d.name}`);
     },

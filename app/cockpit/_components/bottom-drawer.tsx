@@ -6,11 +6,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useQa, useShallow } from '@/lib/qa-store';
-import { CAMPAIGN } from '@/lib/mock-fleet';
-import type { Anomaly, EcoService, TestCase, Verdict } from '@/lib/qa-types';
+import { CAMPAIGNS } from '@/lib/releases';
+import type { Anomaly, TestCase, Verdict } from '@/lib/qa-types';
 import type { DrawerSize, DrawerTab } from '@/lib/store-types';
 import { StatusPill, VerdictBadge } from '@/components/qa/status';
-import { Gauge, ServiceTile } from '@/app/_components/ecosystem-health';
+import { Gauge } from '@/app/_components/ecosystem-health';
+import ServiceRegistry from '@/app/_components/service-registry';
 import { Bar, SectionTitle, Segmented } from './ui';
 import DrawerAnomalies from './drawer-anomalies';
 import DrawerAuto from './drawer-auto';
@@ -92,10 +93,11 @@ export default function BottomDrawer() {
 }
 
 function PlanTab() {
+  const campaign = useQa(s => CAMPAIGNS[s.activeExecution]);
   const { tests, currentTestId } = useQa(useShallow((st) => ({ tests: st.tests, currentTestId: st.currentTestId })));
   const [domain, setDomain] = useState<'all' | 'Data' | 'Pub'>('all');
   const [verdict, setVerdict] = useState<'all' | Verdict>('all');
-  const list = tests ?? [];
+  const list = tests;
   const counts = useMemo(() => {
     const c: Record<Verdict, number> = { PASS: 0, FAIL: 0, BLOQUE: 0, A_FAIRE: 0 };
     list.forEach((t: TestCase) => { c[t.verdict] = (c[t.verdict] ?? 0) + 1; });
@@ -110,8 +112,8 @@ function PlanTab() {
     <div className="grid gap-3 p-3 lg:grid-cols-[260px_minmax(0,1fr)]">
       <div className="space-y-2">
         <SectionTitle icon={ClipboardList}>Campagne active</SectionTitle>
-        <p className="text-xs font-medium">{CAMPAIGN.name}</p>
-        <p className="font-mono text-[0.65rem] text-muted-foreground">{CAMPAIGN.plan} · {CAMPAIGN.execution} · {CAMPAIGN.tool}</p>
+        <p className="text-xs font-medium">{campaign.name}</p>
+        <p className="font-mono text-[0.65rem] text-muted-foreground">{campaign.plan} · {campaign.execution} · {campaign.tool}</p>
         <p className="text-[0.7rem]">Test {curIdx + 1}/{list.length} · exécutés {executed}/{list.length} · PASS {passRate} %</p>
         <Bar value={(executed / Math.max(1, list.length)) * 100} />
         <div className="grid grid-cols-2 gap-1">
@@ -153,7 +155,7 @@ function PlanTab() {
                       <td className="font-mono text-muted-foreground">{t.executedAt ?? '—'}</td>
                       <td>{t.anomaly ? <StatusPill tone="danger" icon={Bug} label={t.anomaly} /> : <span className="text-muted-foreground">—</span>}</td>
                       <td className="py-1 pr-1.5 text-right">
-                        <button type="button" className="btn" aria-current={cur} onClick={() => { qa().setCurrentTest(t.id); qa().setInspectorTab('fil'); }}>
+                        <button type="button" className="btn" aria-current={cur} onClick={() => { qa().setCurrentTest(t.id); qa().setInspectorTab('fil'); window.dispatchEvent(new Event('qa:reveal-inspector')); }}>
                           <Crosshair className="h-3 w-3" aria-hidden />{cur ? 'En cours' : 'Exécuter'}
                         </button>
                       </td>
@@ -172,8 +174,7 @@ function PlanTab() {
 }
 
 function HealthTab() {
-  const { health, ecosystem } = useQa(useShallow((st) => ({ health: st.health, ecosystem: st.ecosystem })));
-  const eco = ecosystem ?? [];
+  const health = useQa(st => st.health);
   return (
     <div className="grid gap-3 p-3 lg:grid-cols-[280px_minmax(0,1fr)]">
       <div className="space-y-3 border border-border bg-background p-3">
@@ -184,12 +185,7 @@ function HealthTab() {
         <Gauge icon={Thermometer} label="Température" value={health?.temp ?? 0} unit="°C" warn={70} crit={85} />
         <p className="font-mono text-[0.62rem] text-muted-foreground">Relevé n° {health?.tick ?? 0} · rafraîchi en continu</p>
       </div>
-      <div className="min-w-0">
-        <SectionTitle icon={HeartPulse} right={<span className="text-[0.62rem] text-muted-foreground">{eco.filter((e: EcoService) => e.status === 'ok').length}/{eco.length} opérationnels</span>}>Écosystème</SectionTitle>
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {eco.map((svc: EcoService) => <ServiceTile key={svc.id} svc={svc} />)}
-        </div>
-      </div>
+      <ServiceRegistry />
     </div>
   );
 }

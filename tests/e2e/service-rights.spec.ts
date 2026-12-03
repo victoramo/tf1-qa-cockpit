@@ -1,0 +1,2 @@
+import {expect,test} from '@playwright/test';
+test('la vue Santé distingue les droits du registre de la connexion fournisseur',async({page})=>{await page.goto('/');await page.getByText('Profils serveur · REST / MCP / Webhook',{exact:true}).click();await expect(page.getByTestId('registry-access')).toContainText('Lecture seule');await page.getByRole('button',{name:'Ajouter un service'}).click();const form=page.getByRole('dialog');await form.getByLabel('Protocole').selectOption('rest');await expect(form.getByLabel('Identifiant du profil serveur')).toBeVisible();});

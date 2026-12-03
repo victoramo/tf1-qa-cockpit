@@ -1,0 +1,3 @@
+import {expect,test} from '@playwright/test';
+import {execFile} from 'node:child_process';import {promisify} from 'node:util';
+test('runner réel : seules les étapes autorisées sont rejouées sur le cockpit local', async()=>{const run=promisify(execFile);const job={origin:'http://127.0.0.1:3000',scenarios:[{steps:['cockpit','mirrorVisible']}]};const {stdout}=await run(process.execPath,['scripts/qa-runner.mjs',JSON.stringify(job)],{timeout:25000});expect(JSON.parse(stdout)).toMatchObject({passed:1,total:1});await expect(run(process.execPath,['scripts/qa-runner.mjs',JSON.stringify({...job,scenarios:[{steps:['unknown']}]})])).rejects.toThrow();});

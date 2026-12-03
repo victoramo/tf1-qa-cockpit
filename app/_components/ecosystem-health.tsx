@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import { Camera, Cpu, HardDrive, HeartPulse, Lock, MemoryStick, Thermometer, Video, type LucideIcon } from 'lucide-react';
 import { useQa } from '@/lib/qa-store';
-import type { Capture, EcoService } from '@/lib/qa-types';
-import { ServiceBadge, serviceMeta } from '@/components/qa/status';
+import type { Capture } from '@/lib/qa-types';
+import ServiceRegistry from './service-registry';
 
 export function Gauge({ icon: Icon, label, value, unit, warn, crit }: { icon: LucideIcon; label: string; value: number; unit: string; warn: number; crit: number }) {
   const tone = value >= crit ? 'bg-danger' : value >= warn ? 'bg-warning' : 'bg-success';
@@ -23,22 +23,7 @@ export function Gauge({ icon: Icon, label, value, unit, warn, crit }: { icon: Lu
   );
 }
 
-export function ServiceTile({ svc }: { svc: EcoService }) {
-  const Icon = serviceMeta(svc.status).icon;
-  return (
-    <div className="flex flex-col gap-1.5 border border-border bg-card p-3 shadow-sm transition-shadow hover:shadow-md">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-sm font-medium"><Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />{svc.name}</span>
-        <ServiceBadge s={svc.status} />
-      </div>
-      <p className="text-[0.7rem] text-muted-foreground">{svc.role} · <span className="font-mono">{svc.latency} ms</span></p>
-      <p className="text-xs">{svc.detail}</p>
-    </div>
-  );
-}
-
 export default function EcosystemHealth() {
-  const ecosystem = useQa((s) => s.ecosystem);
   const health = useQa((s) => s.health);
   const captures = useQa((s) => s.captures);
   const latest = (captures ?? []).slice(0, 5);
@@ -47,12 +32,10 @@ export default function EcosystemHealth() {
     <section id="ecosysteme" className="scroll-mt-16 space-y-4" aria-labelledby="eco-title">
       <div>
         <p className="eyebrow flex items-center gap-1"><HeartPulse className="h-3 w-3" aria-hidden /> Santé du poste & écosystème</p>
-        <h3 id="eco-title" className="text-lg font-light">{(ecosystem ?? []).filter((e: EcoService) => e.status === 'ok').length}/{ecosystem?.length ?? 0} services opérationnels</h3>
+        <h3 id="eco-title" className="text-lg font-light">Poste de recette et services QA</h3>
       </div>
       <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(ecosystem ?? []).map((svc: EcoService) => <ServiceTile key={svc.id} svc={svc} />)}
-        </div>
+        <ServiceRegistry />
         <div className="panel space-y-3 p-4 shadow-sm">
           <p className="eyebrow">Poste QA-03 · macOS 14.5</p>
           <Gauge icon={Cpu} label="CPU" value={health?.cpu ?? 0} unit=" %" warn={70} crit={90} />

@@ -5,6 +5,8 @@ import {
   Boxes, CheckCircle2, Clapperboard, CreditCard, Download, GripVertical, Globe, Laptop, Loader2, Monitor, PackageOpen, Smartphone, Target, TriangleAlert, Tv,
   type LucideIcon,
 } from 'lucide-react';
+import { DeadlineSwitch } from '@/app/_components/audience-card';
+import { ranked } from '@/lib/audience';
 import { useQa, useShallow } from '@/lib/qa-store';
 import { EXPECTED_VERSION } from '@/lib/mock-fleet';
 import type { Build, BuildChannel, FleetDevice, Platform } from '@/lib/qa-types';
@@ -39,7 +41,7 @@ export default function LeftPanel() {
   };
 
   return (
-    <aside aria-label="Préparation du test" className="flex min-h-0 flex-col border-b border-border bg-card lg:border-b-0 lg:border-r">
+    <aside aria-label="Préparation du test" className="flex min-h-0 flex-1 flex-col bg-card">
       <div role="tablist" aria-label="Onglets de préparation (glisser pour réordonner, Alt+←/→)" className="grid grid-cols-4 border-b border-border">
         {tabs.map((t: LeftTab, i: number) => {
           const meta = TABS[t];
@@ -69,7 +71,7 @@ export default function LeftPanel() {
           );
         })}
       </div>
-      <div role="tabpanel" className="min-h-0 flex-1 space-y-4 p-3 xl:overflow-y-auto">
+      <div role="tabpanel" className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
         {leftTab === 'fleet' && <FleetTab />}
         {leftTab === 'jdd' && <JddTab />}
         {leftTab === 'accounts' && <AccountsTab />}
@@ -127,9 +129,10 @@ function FleetTab() {
   const [platform, setPlatform] = useState<'all' | Platform>('all');
   const [channel, setChannel] = useState<'all' | BuildChannel>('all');
   const [compatOnly, setCompatOnly] = useState(false);
-  const list = fleet ?? [];
+  const list = fleet;
   const active = list.find((d: FleetDevice) => d.id === activeId) ?? list[0];
-  const devices = useMemo(() => list.filter((d: FleetDevice) => platform === 'all' || d.platform === platform), [list, platform]);
+  const deadline=useQa(s=>s.deadline),audience=useQa(s=>s.audience);
+  const devices = useMemo(() => {const visible=list.filter(d=>platform==='all'||d.platform===platform);return deadline?ranked(visible,audience):visible;}, [list, platform,deadline,audience]);
   const shownBuilds = useMemo(
     () => (builds ?? []).filter((b: Build) => (channel === 'all' || b.channel === channel) && (!compatOnly || b.target === active?.buildTarget)),
     [builds, channel, compatOnly, active?.buildTarget],
@@ -167,6 +170,7 @@ function FleetTab() {
         <SectionTitle icon={Smartphone} right={<span className="text-[0.62rem] text-muted-foreground">{devices.length} devices</span>}>Switch de cible</SectionTitle>
         <Segmented<'all' | Platform> label="Filtrer par plateforme" value={platform} onChange={setPlatform} className="mb-1.5 w-full [&>button]:flex-1 [&>button]:justify-center"
           options={[{ value: 'all', label: 'Tous' }, { value: 'mobile', label: 'Mobile', icon: Smartphone }, { value: 'web', label: 'Web', icon: Laptop }, { value: 'tv', label: 'TV', icon: Tv }]} />
+        <DeadlineSwitch/>
         <ul className="space-y-0.5">
           {devices.map((d: FleetDevice) => <DeviceRow key={d.id} d={d} active={d.id === activeId} />)}
         </ul>

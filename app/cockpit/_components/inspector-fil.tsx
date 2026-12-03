@@ -1,5 +1,6 @@
 'use client';
 
+import RemotePublication from '@/app/_components/remote-publication';
 import { useMemo, useState } from 'react';
 import {
   Bug, CheckCircle2, ChevronLeft, ChevronRight, CircleDashed, ClipboardCheck, Footprints, Gavel, Lightbulb, ListOrdered, Loader2, Send, X, XCircle,
@@ -7,7 +8,7 @@ import {
 import { toast } from 'sonner';
 import { useQa, useShallow } from '@/lib/qa-store';
 import { analyzeTest, type VarCheck } from '@/lib/qa-analysis';
-import { CAMPAIGN } from '@/lib/mock-fleet';
+import type { QaData } from '@/lib/store-types';
 import type { Hit, QaAction, TestCase, Verdict } from '@/lib/qa-types';
 import { StatusPill, VerdictBadge, verdictMeta } from '@/components/qa/status';
 import { Bar, Kbd, SectionTitle, Segmented } from './ui';
@@ -15,19 +16,19 @@ import { Bar, Kbd, SectionTitle, Segmented } from './ui';
 const qa = useQa.getState;
 const XRAY_STATUS: Record<Verdict, string> = { PASS: 'PASSED', FAIL: 'FAILED', BLOQUE: 'BLOCKED', A_FAIRE: 'TODO' };
 
-function VerdictPanel({ draft, test, evidences }: { draft: { testId: string; verdict: Verdict; comment: string }; test: TestCase | null; evidences: number }) {
+function VerdictPanel({ draft, test }: { draft: NonNullable<QaData['verdictDraft']>; test: TestCase | null }) {
   const [busy, setBusy] = useState(false);
   const confirm = async () => {
     setBusy(true);
     try {
-      await qa().confirmVerdict();
+      await qa().confirmVerdict(draft);
     } catch (err) {
       console.error('Envoi du verdict impossible', err);
       toast.error('Envoi du verdict à Xray impossible.');
       setBusy(false);
     }
   };
-  const payload = { testExecIssueKey: CAMPAIGN.execution, testIssueKey: test?.key ?? '—', status: XRAY_STATUS[draft.verdict], comment: draft.comment, evidences };
+  const payload = { testExecIssueKey: draft.execution, testIssueKey: draft.testKey, status: XRAY_STATUS[draft.verdict], comment: draft.comment, evidences: draft.evidences };
   return (
     <section className="border-2 border-info/60 bg-info/5 p-2" aria-label="Verdict à confirmer">
       <SectionTitle icon={Gavel} right={<button type="button" className="btn-icon h-6 w-6" onClick={() => qa().cancelVerdict()} aria-label="Annuler le verdict"><X className="h-3.5 w-3.5" aria-hidden /></button>}>
@@ -48,14 +49,15 @@ function VerdictPanel({ draft, test, evidences }: { draft: { testId: string; ver
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Send className="h-3.5 w-3.5" aria-hidden />}Confirmer et envoyer à Xray
         </button>
       </div>
-      <p className="mt-1 text-[0.62rem] text-muted-foreground">Rien n’est envoyé sans votre confirmation.</p>
+      <p className="mt-1 text-[0.62rem] text-muted-foreground">Confirmation ci-dessus : simulation locale. Pour écrire sur une cible réelle, utilisez le diff fournisseur ci-dessous.</p>
+      <RemotePublication key={draft.session+JSON.stringify(payload)} target={{source:'Xray',execution:draft.execution,key:draft.testKey}} proposed={JSON.stringify(payload,null,2)} guard={send=>qa().confirmVerdict(draft,send)}/>
     </section>
   );
 }
 
 /** Onglet Fil & Validation : test courant, attendu / observé, verdict suggéré, fil des gestes. */
 export default function InspectorFil() {
-  const s = useQa(useShallow((st) => ({ tests: st.tests, currentTestId: st.currentTestId, hits: st.hits, actions: st.actions, draft: st.verdictDraft, captures: st.captures.length })));
+  const s = useQa(useShallow((st) => ({ tests: st.tests, currentTestId: st.currentTestId, hits: st.hits, actions: st.actions, draft: st.verdictDraft })));
   const tests = s.tests ?? [];
   const idx = Math.max(0, tests.findIndex((t: TestCase) => t.id === s.currentTestId));
   const test = tests[idx] ?? null;
@@ -70,7 +72,7 @@ export default function InspectorFil() {
 
   return (
     <div className="space-y-4 p-3">
-      {s.draft && <VerdictPanel draft={s.draft} test={draftTest} evidences={s.captures} />}
+      {s.draft && <VerdictPanel draft={s.draft} test={draftTest} />}
 
       <section>
         <SectionTitle icon={ClipboardCheck} right={

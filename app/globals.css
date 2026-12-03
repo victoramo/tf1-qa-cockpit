@@ -10,78 +10,83 @@
 */
 @layer base {
   :root {
-    --background: 218 31% 95%;
-    --foreground: 220 49% 8%;
-    --card: 0 0% 100%;
-    --card-foreground: 220 49% 8%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 49% 8%;
-    --primary: 223 88% 52%;
+    --background: 45 20% 96.08%;
+    --foreground: 222.86 8.24% 16.67%;
+    --card: 40 100% 99.41%;
+    --popover: 40 100% 99.41%;
+    --primary: 223.11 74.59% 35.49%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 217 30% 92%;
-    --secondary-foreground: 220 49% 8%;
-    --muted: 217 30% 92%;
-    --muted-foreground: 218 17% 33%;
-    --accent: 217 30% 90%;
-    --accent-foreground: 220 49% 8%;
-    --destructive: 352 100% 45%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 218 27% 82%;
-    --input: 218 27% 78%;
-    --ring: 223 88% 52%;
+    --secondary: 40 15% 92.16%;
+    --muted-foreground: 231.43 3.59% 38.24%;
+    --accent: 48 9.8% 90%;
+    --border: 40 11.76% 80%;
+    --input: 37.5 3.23% 51.37%;
+    --info: 215.37 57.58% 32.35%;
+    --tf1red: 349.92 59.8% 39.02%;
+    --success: 155.56 45.76% 23.14%;
+    --warning: 34.79 100% 23.33%;
+    --danger: 349.92 59.8% 39.02%;
+    --data: 193.08 53.42% 28.63%;
+    --pub: 270.43 34.33% 39.41%;
+    --stage: 42.86 16.28% 91.57%;
+    --card-foreground: var(--foreground);
+    --popover-foreground: var(--foreground);
+    --secondary-foreground: var(--foreground);
+    --muted: var(--secondary);
+    --accent-foreground: var(--foreground);
+    --destructive: var(--danger);
+    --destructive-foreground: var(--primary-foreground);
+    --ring: var(--primary);
     --radius: 0px;
-
-    --info: 223 88% 45%;
-    --tf1red: 352 100% 39%;
-    --success: 156 79% 26%;
-    --warning: 38 100% 29%;
-    --danger: 352 100% 39%;
-    --data: 201 96% 31%;
-    --pub: 272 72% 45%;
-    --stage: 220 30% 88%;
-
-    --chart-1: 223 88% 52%;
-    --chart-2: 352 100% 45%;
-    --chart-3: 156 79% 32%;
-    --chart-4: 38 100% 40%;
-    --chart-5: 272 72% 50%;
+    --chart-1: var(--primary);
+    --chart-2: var(--danger);
+    --chart-3: var(--success);
+    --chart-4: var(--warning);
+    --chart-5: var(--pub);
+    --badge-success: #E5F2EB;
+    --badge-info: #E7EFFC;
+    --badge-warning: #FFF1D7;
+    --badge-danger: #FCE9EC;
   }
 
   .dark {
-    --background: 225 44% 7%;
-    --foreground: 222 41% 94%;
-    --card: 224 39% 11%;
-    --card-foreground: 222 41% 94%;
-    --popover: 224 39% 12%;
-    --popover-foreground: 222 41% 94%;
-    --primary: 223 88% 52%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 223 35% 16%;
-    --secondary-foreground: 222 41% 94%;
-    --muted: 223 35% 16%;
-    --muted-foreground: 221 23% 70%;
-    --accent: 223 33% 19%;
-    --accent-foreground: 222 41% 94%;
-    --destructive: 352 100% 45%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 223 31% 22%;
-    --input: 223 31% 28%;
-    --ring: 222 100% 68%;
-
-    --info: 222 100% 70%;
-    --tf1red: 358 100% 68%;
-    --success: 155 67% 48%;
-    --warning: 39 100% 56%;
-    --danger: 358 100% 68%;
-    --data: 197 100% 62%;
-    --pub: 274 100% 76%;
-    --stage: 225 40% 9%;
-
-    --chart-1: 222 100% 66%;
-    --chart-2: 358 100% 66%;
-    --chart-3: 155 67% 48%;
-    --chart-4: 39 100% 56%;
-    --chart-5: 274 100% 76%;
+    --background: 225 7.41% 10.59%;
+    --foreground: 36 14.29% 93.14%;
+    --card: 240 4% 19.61%;
+    --popover: 240 4% 19.61%;
+    --primary: 222.79 100% 73.33%;
+    --primary-foreground: 225 8.33% 9.41%;
+    --secondary: 240 4.76% 16.47%;
+    --muted-foreground: 30 2.74% 71.37%;
+    --accent: 240 3.45% 22.75%;
+    --border: 240 3.65% 26.86%;
+    --input: 240 2.86% 48.04%;
+    --info: 217.5 78.05% 83.92%;
+    --tf1red: 352.77 100% 83.73%;
+    --success: 143.08 39.39% 74.12%;
+    --warning: 36.64 100% 77.84%;
+    --danger: 352.77 100% 83.73%;
+    --data: 188.18 50.77% 74.51%;
+    --pub: 269 73.17% 83.92%;
+    --stage: 240 4.48% 13.14%;
+    --card-foreground: var(--foreground);
+    --popover-foreground: var(--foreground);
+    --secondary-foreground: var(--foreground);
+    --muted: var(--secondary);
+    --accent-foreground: var(--foreground);
+    --destructive: var(--danger);
+    --destructive-foreground: var(--primary-foreground);
+    --ring: var(--primary);
+    --radius: 0px;
+    --chart-1: var(--primary);
+    --chart-2: var(--danger);
+    --chart-3: var(--success);
+    --chart-4: var(--warning);
+    --chart-5: var(--pub);
+    --badge-success: #20352B;
+    --badge-info: #253349;
+    --badge-warning: #392D1D;
+    --badge-danger: #41262F;
   }
 }
 
@@ -131,10 +136,7 @@
 @layer utilities {
   .stage-bg {
     background-color: hsl(var(--stage));
-    background-image:
-      linear-gradient(hsl(var(--border) / 0.35) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(var(--border) / 0.35) 1px, transparent 1px);
-    background-size: 24px 24px;
+    background-image: none;
   }
   .hit-flash { animation: hitflash 0.9s ease-out; }
   @keyframes hitflash {
@@ -145,6 +147,58 @@
   @keyframes pulsedot { 50% { opacity: 0.35; } }
   .scrollbar-none::-webkit-scrollbar { display: none; }
   .scrollbar-none { scrollbar-width: none; }
+}
+
+
+/* Studio graphite : les rails sont des commandes, pas des panneaux vides. */
+.studio-cockpit { container-type: inline-size; display: flex; flex-direction: column; height: calc((100dvh - 3rem) / var(--qa-zoom, 1)); min-height: 30rem; }
+.studio-context { display: flex; align-items: center; gap: .75rem; padding: .4rem .85rem; min-width: 0; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
+.studio-device { display: inline-flex; min-width: 0; align-items: center; gap: .4rem; font-size: .8rem; }
+.studio-state { display: inline-flex; min-width: 0; align-items: center; gap: .35rem; font-size: .72rem; }
+.studio-state svg { flex-shrink: 0; }
+.studio-test { border-inline-start: 1px solid hsl(var(--border)); padding-inline-start: .6rem; }
+.studio-tool, .studio-icon { min-height: 2rem; }
+.studio-icon { display: inline-grid; place-items: center; width: 1.75rem; }
+.studio-icon:hover:not(:disabled), .studio-device:hover { color: hsl(var(--info)); }
+.studio-icon:disabled { opacity: .35; }
+.studio-popover { max-width: calc(100vw - 1.25rem); max-height: min(80dvh, var(--radix-popover-content-available-height)); overflow-y: auto; }
+.studio-popover > label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .75rem; }
+.studio-popover select { min-width: 0; max-width: 60%; border: 1px solid hsl(var(--input)); padding: .35rem; color: hsl(var(--foreground)); background: hsl(var(--card)); }
+.studio-popover input { accent-color: hsl(var(--primary)); }
+.studio-workspace { flex: 1; min-height: 0; display: grid; grid-template-areas: 'left prep mirror inspect right'; grid-template-columns: 2.5rem auto minmax(0,1fr) auto 2.5rem; }
+.studio-mirror { grid-area: mirror; }
+.rail-preparation { grid-area: left; border-inline-end: 1px solid hsl(var(--border)); }
+.rail-inspector { grid-area: right; border-inline-start: 1px solid hsl(var(--border)); }
+.studio-rail { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .8rem; padding-block: 1rem; color: hsl(var(--muted-foreground)); background: hsl(var(--secondary)); font-size: .72rem; font-weight: 500; }
+.studio-rail span { writing-mode: vertical-rl; letter-spacing: .055em; }
+.studio-rail:hover, .studio-rail[aria-expanded='true'] { color: hsl(var(--info)); background: hsl(var(--card)); }
+.studio-rail:focus-visible { outline-offset: -3px; }
+.studio-pane { min-height: 0; min-width: 0; background: hsl(var(--card)); }
+.studio-pane:not([hidden]) { display: flex; flex-direction: column; }
+.pane-preparation { grid-area: prep; width: clamp(15rem, 20cqw, 18rem); border-inline-end: 1px solid hsl(var(--border)); }
+.pane-inspector { grid-area: inspect; width: clamp(20rem, 27cqw, 26rem); border-inline-start: 1px solid hsl(var(--border)); }
+.studio-back { display: none; }
+/* Le badge DIRECT du simulateur utilise du texte blanc dans les deux thèmes. */
+.studio-mirror .bg-tf1red.text-white { background-color: #9f283c; }
+.stage-actions .btn { min-height: 2rem; border-color: transparent; }
+.stage-actions .btn-primary { min-height: 2rem; }
+.stage-actions .btn:hover { border-color: hsl(var(--border)); }
+@container (max-width: 62rem) { .studio-os { display: none; } }
+@container (max-width: 48rem) {
+  .studio-context { gap: .35rem; padding-inline: .45rem; }
+  .studio-test, .studio-state-label, .stage-actions .kbd { display: none; }
+  .studio-workspace { grid-template-columns: 2rem minmax(0,1fr) 2rem; grid-template-areas: 'left mirror right' 'prep prep prep' 'inspect inspect inspect'; grid-template-rows: minmax(22rem,1fr) auto auto; }
+  .studio-pane { --stacked: 1; width: auto; scroll-margin-block-start: 3.25rem; }
+  .studio-pane:not([hidden]) { height: min(36rem, 75dvh); }
+  .studio-workspace:has(.studio-pane:not([hidden])) { flex: none; grid-template-rows: max(23rem, 67dvh) auto auto; }
+  .studio-back { display: block; padding: .5rem; font-size: .75rem; color: hsl(var(--info)); border-bottom: 1px solid hsl(var(--border)); }
+  .studio-rail { padding-block: .65rem; }
+  .stage-actions { gap: .125rem; }
+}
+@container (max-width: 28rem) { .studio-context .studio-tool { padding-inline: .4rem; } .studio-state { font-size: .65rem; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hit-flash, .pulse-dot { animation: none; }
 }
 
 @media print {

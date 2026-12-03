@@ -19,6 +19,13 @@ export default function QaRuntime() {
 
   useEffect(() => {
     const q = () => useQa.getState();
+    q().restoreDemoServices();
+    q().restoreWorkbench();
+    const unsub=useQa.subscribe((s,prev)=>{
+      if(s.builds!==prev.builds)for(const b of s.builds){if(b.status==='livre'&&prev.builds.find(x=>x.id===b.id)?.status==='en_cours')s.notify({id:'build-'+b.id+'-'+b.number,source:'Builds',title:b.target+' '+b.version+' livrée',detail:b.note,origin:'Démo'});}
+      if(s.autoRun.status==='done'&&prev.autoRun.status==='running')s.notify({id:'run-'+s.session+'-'+Date.now(),source:'Runs',title:'Rejeu Witbe terminé',detail:s.activeExecution+' · '+s.autoRun.captures.length+' captures',origin:'Démo'});
+      if(s.anomalies!==prev.anomalies&&s.activeExecution===prev.activeExecution){const a=s.anomalies[0];if(a?.slack&&!prev.anomalies.some(x=>x.key===a.key))s.notify({id:'slack-'+a.key,source:'Slack',title:a.key+' · Anomalie partagée',detail:a.title.slice(0,300),origin:'Démo'});}
+    });
     q().tickClock();
     const ids = [
       setInterval(() => q().tickClock(), 1000),
@@ -35,7 +42,7 @@ export default function QaRuntime() {
       }, 1200),
       setInterval(() => q().tickHealth(), 2500),
     ];
-    return () => ids.forEach((id: ReturnType<typeof setInterval>) => clearInterval(id));
+    return () => {unsub();ids.forEach((id: ReturnType<typeof setInterval>) => clearInterval(id));};
   }, []);
 
   useEffect(() => {
@@ -43,6 +50,9 @@ export default function QaRuntime() {
     const onKey = (e: KeyboardEvent) => {
       const s = useQa.getState();
       const key = e.key ?? '';
+      const target = e.target instanceof Element ? e.target : null;
+      // Les widgets portalisés gèrent Échap, les flèches, les lettres et le retour de focus.
+      if (e.defaultPrevented || target?.closest('[data-qa-layer]') || document.querySelector('[data-qa-layer][data-state="open"]')) return;
       if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'k') {
         e.preventDefault();
         s.setOverlay(s.overlay === 'cli' ? null : 'cli');
@@ -50,7 +60,7 @@ export default function QaRuntime() {
       }
       if (key === 'Escape') {
         if (s.overlay) s.setOverlay(null);
-        else if (cockpit) s.back();
+        else if (cockpit && !isTyping(e.target)) s.back();
         return;
       }
       if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -63,6 +73,7 @@ export default function QaRuntime() {
       const tag = (e.target as HTMLElement | null)?.tagName ?? '';
       const onControl = tag === 'BUTTON' || tag === 'A';
       const active = s.fleet.find((d) => d.id === s.activeDeviceId);
+      if (target?.closest('[aria-haspopup]') && (key.startsWith('Arrow') || key === 'Enter' || key === ' ')) return;
       if (active?.frame === 'tv' && TV_KEYS[key] && !(onControl && key === 'Enter')) {
         e.preventDefault();
         s.tvKey(TV_KEYS[key]);
@@ -81,9 +92,11 @@ export default function QaRuntime() {
         case 'v': s.openVerdict(); break;
         case 'c': s.clearHits(); break;
         case 'p': s.togglePauseCapture(); break;
-        case '1': s.setHitFilter('all'); s.setInspectorTab('data'); break;
-        case '2': s.setHitFilter('data'); s.setInspectorTab('data'); break;
-        case '3': s.setHitFilter('pub'); s.setInspectorTab('data'); break;
+        case '1': case '2': case '3':
+          s.setHitFilter(key === '1' ? 'all' : key === '2' ? 'data' : 'pub');
+          s.setInspectorTab('data');
+          window.dispatchEvent(new Event('qa:reveal-inspector'));
+          break;
         default: break;
       }
     };
