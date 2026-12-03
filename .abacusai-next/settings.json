@@ -1,0 +1,9 @@
+{
+  "skills": [
+    "../.abacusai/skills/bug-analysis",
+    "../.abacusai/skills/caveman",
+    "../.abacusai/skills/generate-tests",
+    "../.abacusai/skills/qa-review",
+    "../.abacusai/skills/superpowers"
+  ]
+}

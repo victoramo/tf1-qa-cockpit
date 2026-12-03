@@ -1,3 +1,8 @@
+---
+name: qa-review
+description: Audit qualité, accessibilité, sécurité, performance et couverture de test avec verdict GO / GO AVEC RESERVE / NO GO.
+---
+
 # QA Review
 
 Vérifier :

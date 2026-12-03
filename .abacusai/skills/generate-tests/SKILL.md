@@ -1,3 +1,8 @@
+---
+name: generate-tests
+description: Génère une couverture de tests complète (nominaux, limites, erreurs, sécurité) pour TF1+ QA Cockpit.
+---
+
 # Generate Tests
 
 Objectif :

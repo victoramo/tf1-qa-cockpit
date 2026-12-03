@@ -1,3 +1,8 @@
+---
+name: bug-analysis
+description: Analyse structurée d'un bug (reproduction, cause racine, impact, correctif et non-régression) sur TF1+ QA Cockpit.
+---
+
 # Bug Analysis
 
 Workflow :
